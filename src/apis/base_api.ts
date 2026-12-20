@@ -39,6 +39,17 @@ function validateNaverSettings(settings: BookSearchPluginSettings): void {
   }
 }
 
+const MAX_API_ATTEMPTS = 4;
+const API_RETRY_BASE_DELAY_MS = 500;
+const MAX_RETRY_AFTER_SECONDS = 10;
+// Temporary server errors (502, 503 and 504) are transient, so retry them with
+// exponential backoff -- 500 ms, then 1000 ms, then 2000 ms -- up to
+// MAX_API_ATTEMPTS attempts in total. A 429 is retried only when it carries a
+// usable Retry-After header (a number of seconds <= 10), waiting exactly that
+// long; a 429 without such a header, e.g. Google's daily-quota limit, can never
+// succeed on retry and fails immediately, as does any other non-2xx status.
+const RETRYABLE_STATUS_CODES = [502, 503, 504];
+
 export async function apiGet<T>(
   url: string,
   params: Record<string, string | number> = {},
@@ -47,17 +58,60 @@ export async function apiGet<T>(
   const apiURL = new URL(url);
   appendQueryParams(apiURL, params);
 
-  const res = await requestUrl({
-    url: apiURL.href,
-    method: 'GET',
-    headers: {
-      Accept: '*/*',
-      'Content-Type': 'application/json; charset=utf-8',
-      ...headers,
-    },
-  });
+  for (let attempt = 1; ; attempt++) {
+    const res = await requestUrl({
+      url: apiURL.href,
+      method: 'GET',
+      headers: {
+        Accept: '*/*',
+        'Content-Type': 'application/json; charset=utf-8',
+        ...headers,
+      },
+      throw: false,
+    });
 
-  return res.json as T;
+    if (res.status >= 200 && res.status < 300) {
+      return res.json as T;
+    }
+
+    if (attempt >= MAX_API_ATTEMPTS) {
+      throw new Error(`Request failed, status ${res.status}`);
+    }
+
+    if (RETRYABLE_STATUS_CODES.includes(res.status)) {
+      await sleep(API_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+      continue;
+    }
+
+    if (res.status === 429) {
+      const retryAfterSeconds = parseRetryAfterSeconds(res.headers);
+      if (retryAfterSeconds !== undefined) {
+        await sleep(retryAfterSeconds * 1000);
+        continue;
+      }
+    }
+
+    throw new Error(`Request failed, status ${res.status}`);
+  }
+}
+
+function parseRetryAfterSeconds(headers: Record<string, string> | undefined): number | undefined {
+  if (!headers) {
+    return undefined;
+  }
+  const raw = Object.entries(headers).find(([key]) => key.toLowerCase() === 'retry-after')?.[1];
+  if (raw === undefined || raw.trim() === '') {
+    return undefined;
+  }
+  const seconds = Number(raw.trim());
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > MAX_RETRY_AFTER_SECONDS) {
+    return undefined;
+  }
+  return seconds;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function appendQueryParams(url: URL, params: Record<string, string | number>): void {
