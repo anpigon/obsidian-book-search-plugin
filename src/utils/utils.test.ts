@@ -50,3 +50,56 @@ describe('util.js', () => {
     expect(utils.makeFileName(newBook, '{{title}} - {{author}}')).toBe('코스모스 창백한 푸른점 - 칼 세이건.md');
   });
 });
+
+describe('toStringFrontMatter', () => {
+  it('writes a plain value unquoted', () => {
+    expect(utils.toStringFrontMatter({ title: 'Cosmos' })).toBe('title: Cosmos');
+  });
+
+  it('quotes a value containing ": " and escapes inner double quotes', () => {
+    const result = utils.toStringFrontMatter({ title: 'Hello: "World"' });
+    expect(result).toBe('title: "Hello: \\"World\\""');
+    expect(result).not.toContain('&quot;');
+  });
+
+  it('keeps a multi-line value as one line with \\n escapes', () => {
+    const result = utils.toStringFrontMatter({ description: 'line1\nline2' });
+    expect(result).toBe('description: "line1\\nline2"');
+    expect(result.split('\n')).toHaveLength(1);
+  });
+
+  it('quotes values starting with indicator characters', () => {
+    expect(utils.toStringFrontMatter({ title: '#1 Bestseller' })).toBe('title: "#1 Bestseller"');
+    expect(utils.toStringFrontMatter({ title: '[Draft] Title' })).toBe('title: "[Draft] Title"');
+  });
+
+  it('escapes backslashes in quoted values', () => {
+    expect(utils.toStringFrontMatter({ title: 'a: b\\c' })).toBe('title: "a: b\\\\c"');
+  });
+
+  it('leaves numbers and dates unquoted', () => {
+    expect(utils.toStringFrontMatter({ pages: 317, published: '2021-05-04' })).toBe(
+      'pages: 317\npublished: 2021-05-04',
+    );
+  });
+
+  it('writes an empty value as "key: "', () => {
+    expect(utils.toStringFrontMatter({ key: '', next: 'value' })).toBe('key: \nnext: value');
+  });
+
+  it('quotes other indicator-leading and comment-like values', () => {
+    expect(utils.toStringFrontMatter({ title: 'value # comment' })).toBe('title: "value # comment"');
+    expect(utils.toStringFrontMatter({ title: 'value:' })).toBe('title: "value:"');
+    expect(utils.toStringFrontMatter({ title: '- item' })).toBe('title: "- item"');
+    expect(utils.toStringFrontMatter({ title: '*' })).toBe('title: "*"');
+    expect(utils.toStringFrontMatter({ title: '&anchor' })).toBe('title: "&anchor"');
+  });
+
+  it('needsQuoting returns false for plain values and true for line breaks', () => {
+    expect(utils.needsQuoting('plain')).toBe(false);
+    expect(utils.needsQuoting('')).toBe(false);
+    expect(utils.needsQuoting('line1\r\nline2')).toBe(true);
+    expect(utils.needsQuoting('-')).toBe(true);
+    expect(utils.needsQuoting('?')).toBe(true);
+  });
+});
