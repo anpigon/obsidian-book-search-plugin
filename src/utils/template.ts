@@ -57,7 +57,7 @@ export function executeInlineScriptsTemplates(book: Book, text: string) {
           'return JSON.stringify(output)',
         ].join(';'),
       )(book);
-      return result.replaceAll(matched, outputs);
+      return result.replace(matched, () => outputs);
     } catch (err) {
       console.warn(err);
     }
