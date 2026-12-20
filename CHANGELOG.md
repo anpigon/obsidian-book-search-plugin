@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.8.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.0...0.8.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **frontmatter:** write valid YAML instead of dropping or entity-encoding values ([bc8d045](https://github.com/anpigon/obsidian-book-search-plugin/commit/bc8d045d67f4b9a8dabaa629abe36c08720401bc))
+
 ## [0.8.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.7.5...0.8.0) (2026-12-20)
 
 
