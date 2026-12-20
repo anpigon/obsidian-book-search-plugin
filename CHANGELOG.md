@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.8.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.7.5...0.8.0) (2026-12-20)
+
+
+### Features
+
+* add Open Library service provider ([66e8db7](https://github.com/anpigon/obsidian-book-search-plugin/commit/66e8db70153f415b8e4e9794cc4abef6b5611ddd))
+
+
+### Bug Fixes
+
+* avoid replaceAll so the build passes on the ES7 lib ([5b2b08f](https://github.com/anpigon/obsidian-book-search-plugin/commit/5b2b08fc4d65dfa1a354843088f133c5bac4d5cf))
+* **openlibrary:** filter call numbers and duplicates from subjects ([b3742d0](https://github.com/anpigon/obsidian-book-search-plugin/commit/b3742d0b894ead98b69ccf1570eeb7e2b5cc253d))
+* **openlibrary:** keep ISBNs consistent with matched edition ([265699c](https://github.com/anpigon/obsidian-book-search-plugin/commit/265699c2c1f584cb2932baa19bc9e2865f495107))
+* retry only transient 5xx with backoff; honor Retry-After for 429 ([4e89a33](https://github.com/anpigon/obsidian-book-search-plugin/commit/4e89a339bc94153e2c6eff5ee92d92aac87f6e08))
+* retry transient Google Books API errors (503/429) ([bce45cb](https://github.com/anpigon/obsidian-book-search-plugin/commit/bce45cbb0699530290951a8d3889448ac09a2793))
+
+
+### Docs
+
+* add AGENTS.md with empty-vault feature testing rule ([7e50058](https://github.com/anpigon/obsidian-book-search-plugin/commit/7e5005814f8b07c241c40e64f72235b7608a02fc))
+
 ### [0.7.5](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.7.4...0.7.5) (2024-10-16)
 
 
