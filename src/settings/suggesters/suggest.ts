@@ -94,6 +94,13 @@ class Suggest<T> {
   }
 }
 
+// The settings tab can live in a popout window, whose document differs from the
+// main window's. Attach the suggestion list to the input's own document, since
+// an element appended to the main window's container is invisible from the popout.
+export function getSuggestContainer(inputEl: HTMLElement): HTMLElement {
+  return inputEl.ownerDocument.body;
+}
+
 export abstract class TextInputSuggest<T> implements ISuggestOwner<T> {
   private popper: PopperInstance;
   private scope: Scope;
@@ -131,8 +138,7 @@ export abstract class TextInputSuggest<T> implements ISuggestOwner<T> {
 
     if (suggestions.length > 0) {
       this.suggest.setSuggestions(suggestions);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.open((<any>this.app).dom.appContainerEl, this.inputEl);
+      this.open(getSuggestContainer(this.inputEl), this.inputEl);
     } else {
       this.close();
     }
