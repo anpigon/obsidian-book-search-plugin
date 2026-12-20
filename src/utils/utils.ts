@@ -90,15 +90,35 @@ export function parseFrontMatter(frontMatterString: string) {
     }, {});
 }
 
+export function needsQuoting(value: string): boolean {
+  if (!value) {
+    return false;
+  }
+  if (/[\r\n]/.test(value)) {
+    return true;
+  }
+  if (value.includes(': ') || value.endsWith(':')) {
+    return true;
+  }
+  if (value.includes(' #')) {
+    return true;
+  }
+  if (value.startsWith('- ') || value.startsWith('? ') || value.startsWith(': ')) {
+    return true;
+  }
+  if (value === '-' || value === '?') {
+    return true;
+  }
+  const indicatorChars = '[]{}#&*!|>\'"%@`,';
+  return indicatorChars.includes(value[0]);
+}
+
 export function toStringFrontMatter(frontMatter: object): string {
   return Object.entries(frontMatter)
     .map(([key, value]) => {
       const newValue = value?.toString().trim() ?? '';
-      if (/\r|\n/.test(newValue)) {
-        return '';
-      }
-      if (/:\s/.test(newValue)) {
-        return `${key}: "${newValue.replace(/"/g, '&quot;')}"\n`;
+      if (needsQuoting(newValue)) {
+        return `${key}: ${JSON.stringify(newValue)}\n`;
       }
       return `${key}: ${newValue}\n`;
     })
