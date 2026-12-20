@@ -1,6 +1,6 @@
 import { Book } from '@models/book.model';
 import { OpenLibraryWork } from './models/open_library_response';
-import { OpenLibraryApi } from './open_library_api';
+import { filterSubjects, OpenLibraryApi } from './open_library_api';
 
 describe('Open Library book creation', () => {
   const work: OpenLibraryWork = {
@@ -99,5 +99,38 @@ describe('Open Library book creation', () => {
     expect(sparse.authors).toEqual([]);
     expect(sparse.coverUrl).toEqual('');
     expect(sparse.isbn13).toEqual('');
+  });
+
+  it('Filters classification numbers, duplicates and trims subjects', () => {
+    const filtered = api.createBookItem({
+      key: '/works/OL1W',
+      title: 'Untitled',
+      subject: [
+        'Bf575.h27 c85 1990',
+        'Bf 575.h27 c958 1990',
+        '155.2',
+        'Happiness',
+        'happiness',
+        '  Psychology  ',
+        'Attention',
+        '42',
+        '',
+      ],
+    });
+    expect(filtered.categories).toEqual(['Happiness', 'Psychology', 'Attention']);
+    expect(filtered.category).toEqual('Happiness, Psychology, Attention');
+  });
+});
+
+describe('filterSubjects', () => {
+  it('Returns an empty list for missing subjects', () => {
+    expect(filterSubjects(undefined)).toEqual([]);
+    expect(filterSubjects([])).toEqual([]);
+  });
+
+  it('Drops numeric and call-number subjects and dedupes case-insensitively', () => {
+    expect(
+      filterSubjects(['155.2', '42', 'Bf575.h27 c85 1990', 'Bf 575.h27 c958 1990', 'Happiness', 'happiness']),
+    ).toEqual(['Happiness']);
   });
 });

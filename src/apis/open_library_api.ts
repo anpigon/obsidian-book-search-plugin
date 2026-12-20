@@ -7,6 +7,26 @@ import {
   OpenLibraryWorkDetails,
 } from './models/open_library_response';
 
+const NUMERIC_SUBJECT_PATTERN = /^\d+(\.\d+)?$/;
+const CALL_NUMBER_PATTERN = /^[A-Za-z]{1,3}\s?\d+(\.\d+)?\.[A-Za-z]\d+/;
+
+export function filterSubjects(subjects?: string[]): string[] {
+  if (!subjects) return [];
+  const seen = new Set<string>();
+  const filtered: string[] = [];
+  for (const subject of subjects) {
+    const trimmed = subject.trim();
+    if (!trimmed || NUMERIC_SUBJECT_PATTERN.test(trimmed) || CALL_NUMBER_PATTERN.test(trimmed)) {
+      continue;
+    }
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    filtered.push(trimmed);
+  }
+  return filtered;
+}
+
 export class OpenLibraryApi implements BaseBooksApiImpl {
   private static readonly BASE_URL = 'https://openlibrary.org';
   private static readonly COVERS_URL = 'https://covers.openlibrary.org/b/id';
@@ -78,13 +98,14 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     // Work ISBNs span all editions, so only fall back to them when no edition was matched
     const isbns = (edition ? edition.isbn : work.isbn)?.map(isbn => isbn.replace(/[\s-]/g, '')) ?? [];
 
+    const subjects = filterSubjects(work.subject);
     return {
       title: edition?.title ?? work.title,
       subtitle: edition?.subtitle ?? work.subtitle ?? '',
       author: this.formatList(authors),
       authors,
-      category: this.formatList(work.subject?.slice(0, 3)),
-      categories: work.subject ?? [],
+      category: this.formatList(subjects.slice(0, 3)),
+      categories: subjects,
       publisher: edition?.publisher?.[0] ?? work.publisher?.[0] ?? '',
       publishDate: edition?.publish_date?.[0] ?? work.first_publish_year?.toString() ?? '',
       totalPage: edition?.number_of_pages ?? work.number_of_pages_median ?? '',
