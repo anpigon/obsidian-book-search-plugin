@@ -13,16 +13,31 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
   ) {}
 
   private getLanguageRestriction(local: string): string {
-    return local === 'default' ? window.moment.locale() : local;
+    const locale = local === 'default' ? window.moment.locale() : local;
+    // langRestrict takes a two-letter ISO-639-1 code, so 'en-gb' or 'zh-cn' become 'en' or 'zh'.
+    return locale.split(/[-_]/)[0].trim().toLowerCase();
   }
 
-  private buildSearchParams(query: string, options?: Record<string, string>): Record<string, string | number> {
+  // Returns the ISBN digits when the whole query is an ISBN-10 or ISBN-13 (hyphens and spaces allowed).
+  static parseIsbn(query: string): string | undefined {
+    const digits = query.trim().replace(/[-\s]/g, '');
+    return /^(\d{9}[\dXx]|\d{13})$/.test(digits) ? digits.toUpperCase() : undefined;
+  }
+
+  buildSearchParams(query: string, options?: Record<string, string>): Record<string, string | number> {
+    const isbn = GoogleBooksApi.parseIsbn(query);
     const params: Record<string, string | number> = {
-      q: query,
+      q: isbn ? `isbn:${isbn}` : query,
       maxResults: GoogleBooksApi.MAX_RESULTS,
       printType: GoogleBooksApi.PRINT_TYPE,
-      langRestrict: this.getLanguageRestriction(options?.locale || this.localePreference),
     };
+
+    // An ISBN identifies one edition in any language, and restricting the language
+    // would hide books whose language differs from the locale preference.
+    const langRestrict = isbn ? '' : this.getLanguageRestriction(options?.locale || this.localePreference);
+    if (langRestrict) {
+      params['langRestrict'] = langRestrict;
+    }
 
     if (this.apiKey) {
       params['key'] = this.apiKey;
