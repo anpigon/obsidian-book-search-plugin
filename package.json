@@ -15,11 +15,12 @@
   ],
   "author": "anpigon",
   "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">= 20",
+    "node": ">= 22",
     "yarn": "please use pnpm",
     "npm": "please use pnpm",
-    "pnpm": ">= 9.0.0"
+    "pnpm": ">= 12.0.0"
   },
   "scripts": {
     "dev": "node --experimental-json-modules esbuild.config.mjs",
@@ -41,7 +42,7 @@
   "devDependencies": {
     "@popperjs/core": "^2.11.8",
     "@types/jest": "^29.5.12",
-    "@types/node": "^20.12.7",
+    "@types/node": "^26.6.12",
     "@typescript-eslint/eslint-plugin": "^7.8.0",
     "@typescript-eslint/parser": "^7.8.0",
     "builtin-modules": "^4.0.0",
@@ -58,34 +59,5 @@
     "ts-node": "^10.9.2",
     "tslib": "2.6.2",
     "typescript": "5.1.6"
-  },
-  "pnpm": {
-    "overrides": {
-      "semver@>=6.0.0 <6.3.2": "^6.3.2",
-      "semver@>=5.0.0 <5.7.3": "^5.7.3",
-      "semver@>=7.0.0 <7.8.6": "^7.8.6",
-      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
-      "ws@>=8.0.0 <8.23.0": "^8.23.0",
-      "handlebars@>=4.0.0 <4.7.10": "^4.7.10",
-      "brace-expansion@>=1.0.0 <1.1.21": "^1.1.21",
-      "moment@>=2.0.0 <2.31.0": "^2.31.0",
-      "brace-expansion@>=2.0.0 <2.1.7": "^2.1.7",
-      "js-yaml@>=3.0.0 <3.15.2": "^3.15.2",
-      "js-yaml@>=4.0.0 <4.3.2": "^4.3.2",
-      "browserslist@>=4.0.0 <4.28.7": "^4.28.7",
-      "@babel/core@>=7.0.0 <7.29.6": "^7.29.6",
-      "form-data@>=4.0.0 <4.0.6": "^4.0.6",
-      "@tootallnate/once@>=2.0.0 <2.0.1": "^2.0.1",
-      "lodash@>=4.0.0 <4.18.0": "^4.18.0",
-      "picomatch@>=2.0.0 <2.3.2": "^2.3.2",
-      "flatted@>=3.0.0 <3.4.2": "^3.4.2",
-      "minimatch@>=3.0.0 <3.1.4": "^3.1.4",
-      "minimatch@>=9.0.0 <9.0.7": "^9.0.7",
-      "ajv@>=6.0.0 <6.14.0": "^6.14.0",
-      "diff@>=4.0.0 <4.0.4": "^4.0.4",
-      "@babel/helpers@>=7.0.0 <7.26.10": "^7.26.10",
-      "micromatch@>=4.0.0 <4.0.8": "^4.0.8",
-      "braces@>=3.0.0 <3.0.3": "^3.0.3"
-    }
   }
 }
