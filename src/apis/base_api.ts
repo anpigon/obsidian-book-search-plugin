@@ -12,6 +12,13 @@ export interface BaseBooksApiImpl {
   getBookDetails?(book: Book): Promise<Book>;
 }
 
+export class ApiRequestError extends Error {
+  constructor(public readonly status: number) {
+    super(`Request failed, status ${status}`);
+    this.name = 'ApiRequestError';
+  }
+}
+
 class ConfigurationError extends Error {
   constructor(message: string) {
     super(message);
@@ -75,7 +82,7 @@ export async function apiGet<T>(
     }
 
     if (attempt >= MAX_API_ATTEMPTS) {
-      throw new Error(`Request failed, status ${res.status}`);
+      throw new ApiRequestError(res.status);
     }
 
     if (RETRYABLE_STATUS_CODES.includes(res.status)) {
@@ -91,7 +98,7 @@ export async function apiGet<T>(
       }
     }
 
-    throw new Error(`Request failed, status ${res.status}`);
+    throw new ApiRequestError(res.status);
   }
 }
 
