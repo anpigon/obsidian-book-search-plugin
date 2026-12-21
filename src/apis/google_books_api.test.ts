@@ -141,3 +141,39 @@ describe('Book creation with missing optional fields (#101)', () => {
     expect(book.previewLink).toBe('');
   });
 });
+
+describe('Search params (#57 #138 #49 #126)', () => {
+  const api = new GoogleBooksApi('en', true);
+
+  it.each([
+    ['9780061876721', 'isbn:9780061876721'],
+    ['978-0-06-187672-1', 'isbn:9780061876721'],
+    ['0061876720', 'isbn:0061876720'],
+    ['080442957x', 'isbn:080442957X'],
+  ])('uses the isbn: qualifier for %s', (query, expected) => {
+    expect(api.buildSearchParams(query).q).toBe(expected);
+  });
+
+  it('does not restrict the language for an ISBN', () => {
+    expect(api.buildSearchParams('9780061876721')).not.toHaveProperty('langRestrict');
+  });
+
+  it('leaves normal queries and restricts the language', () => {
+    const params = api.buildSearchParams('flow 2009');
+    expect(params.q).toBe('flow 2009');
+    expect(params.langRestrict).toBe('en');
+  });
+
+  it('does not treat a short number as an ISBN', () => {
+    expect(api.buildSearchParams('1984').q).toBe('1984');
+  });
+
+  it('reduces regional locales to a two-letter code', () => {
+    expect(new GoogleBooksApi('zh-cn', true).buildSearchParams('x').langRestrict).toBe('zh');
+    expect(api.buildSearchParams('x', { locale: 'en-gb' }).langRestrict).toBe('en');
+  });
+
+  it('omits langRestrict when the locale is empty', () => {
+    expect(new GoogleBooksApi('', true).buildSearchParams('x')).not.toHaveProperty('langRestrict');
+  });
+});
