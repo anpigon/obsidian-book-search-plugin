@@ -132,3 +132,36 @@ describe('file name length', () => {
     expect(utils.truncateFileName('short')).toBe('short');
   });
 });
+
+describe('publishYear', () => {
+  const book = { title: 'Flow', author: 'M. C.', publishDate: '2009-10-13' } as Book;
+
+  it('takes the year from an ISO date', () => {
+    expect(utils.getPublishYear('2009-10-13')).toBe('2009');
+    expect(utils.getPublishYear('1999')).toBe('1999');
+  });
+
+  it('finds the year in a free-form date', () => {
+    expect(utils.getPublishYear('October 13, 2009')).toBe('2009');
+  });
+
+  it('is empty when the date is missing or has no year', () => {
+    expect(utils.getPublishYear(undefined)).toBe('');
+    expect(utils.getPublishYear('')).toBe('');
+    expect(utils.getPublishYear('unknown')).toBe('');
+  });
+
+  it('is available as {{publishYear}} in templates', () => {
+    expect(utils.replaceVariableSyntax(book, 'year: {{publishYear}}')).toBe('year: 2009');
+    expect(utils.replaceVariableSyntax({ ...book, publishDate: '' }, 'year: {{publishYear}}')).toBe('year:');
+  });
+
+  it('is computed from publishDate even if the book already has a publishYear', () => {
+    const withStale = { ...book, publishYear: '1999' } as Book;
+    expect(utils.replaceVariableSyntax(withStale, '{{publishYear}}')).toBe('2009');
+  });
+
+  it('can be used in the file name', () => {
+    expect(utils.makeFileName(book, '{{title}} ({{publishYear}})')).toBe('Flow (2009).md');
+  });
+});

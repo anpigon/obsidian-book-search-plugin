@@ -117,6 +117,7 @@ Set the folder location where the new file is created. Otherwise, a new file is 
 
 You can set the file name format. The default format is `{{title}} - {{author}}`.
 You can use `{{DATE}}` or `{{DATE:YYYYMMDD}}` to set a unique file name.
+To put the publication year in the name, use `{{publishYear}}`, for example `{{title}} ({{publishYear}})`.
 
 ### Template file
 
@@ -246,7 +247,8 @@ Please find here a definition of the possible variables to be used in your templ
 | coverUrl        | Book cover image URL.                                                                                                                              |
 | coverSmallUrl   | A smaller book cover image URL.                                                                                                                    |
 | localCoverImage | Local path for the downloaded cover image. Requires activation of "Enabling Cover Images."                                                         |
-| publishDate     | The year the book was published.                                                                                                                   |
+| publishDate     | The publication date as provided by the service (e.g. `2009-10-13`).                                                                               |
+| publishYear     | The year of `publishDate` (first 4 digits), empty if unknown. Usable in the file name and the template.                                            |
 | isbn10          | ISBN10                                                                                                                                             |
 | isbn13          | ISBN13                                                                                                                                             |
 
@@ -297,8 +299,32 @@ categories: <%=(book.categories || []).map(category => `[[${category}]]`).join('
 
 #### When you want to isolate publication year
 
+Use the `{{publishYear}}` variable (it also works in the file name format):
+
 ```
-published_at: <%= book.publishDate.substring(0, 4) %>
+published_at: {{publishYear}}
+```
+
+or, in an inline script (`substring(0, 4)` only works when the date starts with the year, e.g. `2009-10-13`):
+
+```
+published_at: <%= (book.publishDate || '').match(/\d{4}/)?.[0] ?? '' %>
+```
+
+#### When you want to link the book on Goodreads
+
+Goodreads can open a book by ISBN, so this works in your template:
+
+```
+goodreads: https://www.goodreads.com/book/isbn/{{isbn10}}
+```
+
+#### When you want to limit the length of the description
+
+Use an inline script with `substring` (here, the first 300 characters). `JSON.stringify` quotes the text so characters such as `:` or line breaks stay valid YAML:
+
+```
+description: <%= JSON.stringify((book.description || '').substring(0, 300)) %>
 ```
 
 #### When you want to have the publucation date under the format YYYYMMDD and not YYYY-MM-DD

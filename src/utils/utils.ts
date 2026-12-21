@@ -75,16 +75,21 @@ export function applyDefaultFrontMatter(
   return frontMater as object;
 }
 
+// The first run of four digits in publishDate ("2009-10-13" or "October 13, 2009" -> "2009"), or '' if unknown.
+export function getPublishYear(publishDate?: string): string {
+  return publishDate?.match(/\d{4}/)?.[0] ?? '';
+}
+
 export function replaceVariableSyntax(book: Book, text: string): string {
   if (!text?.trim()) {
     return '';
   }
 
-  const entries = Object.entries(book);
+  const entries = Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) });
 
   return entries
     .reduce((result, [key, val = '']) => {
-      return result.replace(new RegExp(`{{${key}}}`, 'ig'), val);
+      return result.replace(new RegExp(`{{${key}}}`, 'ig'), String(val));
     }, text)
     .replace(/{{\w+}}/gi, '')
     .trim();
