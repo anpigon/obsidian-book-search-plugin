@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.10.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.9.0...0.10.0) (2026-12-21)
+
+
+### Code Refactoring
+
+* remove the Naver book search provider ([3446b51](https://github.com/anpigon/obsidian-book-search-plugin/commit/3446b51ce7c97ad585c073a9c7b371abacd1c204)), closes [#161](https://github.com/anpigon/obsidian-book-search-plugin/issues/161)
+
 ## [0.9.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.4...0.9.0) (2026-12-21)
 
 
