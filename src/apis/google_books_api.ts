@@ -184,7 +184,8 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
       const response = await requestUrl({ url: upgradeToHttps(large), method: 'GET', throw: false });
       const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
       if (response.status === 200 && contentType.startsWith('image/jpeg')) {
-        return { ...book, coverUrl: large };
+        // Saving prefers coverLargeUrl over coverSmallUrl, so set both.
+        return { ...book, coverUrl: large, coverLargeUrl: large };
       }
     } catch (error) {
       console.warn('High-resolution cover check failed, keeping the thumbnail.', error);

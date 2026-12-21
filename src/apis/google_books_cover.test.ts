@@ -38,12 +38,15 @@ describe('GoogleBooksApi.getBookDetails', () => {
     mockedRequestUrl.mockResolvedValue(response(200, 'image/jpeg'));
     const result = await api.getBookDetails(book);
     expect(result.coverUrl).toBe(LARGE);
+    expect(result.coverLargeUrl).toBe(LARGE);
     expect(mockedRequestUrl.mock.calls[0][0]).toMatchObject({ url: LARGE.replace('http://', 'https://') });
   });
 
   it('keeps the thumbnail when Google returns the "image not available" PNG placeholder', async () => {
     mockedRequestUrl.mockResolvedValue(response(200, 'image/png'));
-    expect((await api.getBookDetails(book)).coverUrl).toBe(THUMBNAIL);
+    const result = await api.getBookDetails(book);
+    expect(result.coverUrl).toBe(THUMBNAIL);
+    expect(result.coverLargeUrl).toBeUndefined();
   });
 
   it('keeps the thumbnail on an HTTP error', async () => {
