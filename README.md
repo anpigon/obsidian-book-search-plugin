@@ -126,8 +126,6 @@ You can set the template file location. There is an example template at the bott
 
 You can set up the services that you use to search for books. Google, Kakao(카카오) and Open Library are available now.
 
-> **Naver(네이버) book search has ended.** Naver shut down its book search API on 2026-07-31, so it can no longer be selected. Choose Kakao, Google or Open Library instead.
-
 #### Kakao (Korean books)
 
 Kakao book search needs your own REST API key. It is free (the Daum search API allows 30,000 book searches per day per app).

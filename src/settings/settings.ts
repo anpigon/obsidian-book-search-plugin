@@ -5,9 +5,7 @@ import { GoogleBooksApi } from '@apis/google_books_api';
 import { KakaoBooksApi } from '@apis/kakao_books_api';
 import { ServiceProvider } from '@src/constants';
 import languages from '@utils/languages';
-import { NAVER_SHUTDOWN_MESSAGE } from '@utils/naver_shutdown';
 import { providerUsesLocale } from '@utils/provider_settings';
-import { SettingServiceProviderModal } from '@views/setting_service_provider_modal';
 import BookSearchPlugin from '../main';
 import { FileNameFormatSuggest } from './suggesters/FileNameFormatSuggester';
 import { FileSuggest } from './suggesters/FileSuggester';
@@ -29,8 +27,6 @@ export interface BookSearchPluginSettings {
   defaultFrontmatterKeyType: DefaultFrontmatterKeyType;
   templateFile: string;
   serviceProvider: ServiceProvider;
-  naverClientId: string;
-  naverClientSecret: string;
   kakaoApiKey: string; // Kakao REST API key
   localePreference: string;
   apiKey: string;
@@ -40,7 +36,7 @@ export interface BookSearchPluginSettings {
   enableCoverImageEdgeCurl: boolean;
   coverImagePath: string;
   askForLocale: boolean;
-  naverShutdownMigrated: boolean; // true once users of the ended Naver API were switched to Google
+  naverShutdownMigrated: boolean; // legacy flag: set once a stored 'naver' provider (API ended) has been replaced
 }
 
 export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
@@ -52,8 +48,6 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   defaultFrontmatterKeyType: DefaultFrontmatterKeyType.camelCase,
   templateFile: '',
   serviceProvider: ServiceProvider.google,
-  naverClientId: '',
-  naverClientSecret: '',
   kakaoApiKey: '',
   localePreference: 'default',
   apiKey: '',
@@ -169,21 +163,12 @@ export class BookSearchSettingTab extends PluginSettingTab {
     this.createTemplateFileSetting(containerEl);
 
     // Service Provider
-    let serviceProviderExtraSettingButton: HTMLElement;
     // eslint-disable-next-line prefer-const
     let preferredLocaleDropdownSetting: Setting;
     // eslint-disable-next-line prefer-const
     let coverImageEdgeCurlToggleSetting: Setting;
     // eslint-disable-next-line prefer-const
     let askForLocaleSetting: Setting;
-    // eslint-disable-next-line prefer-const
-    let naverShutdownWarningSetting: Setting | undefined;
-    const hideServiceProviderExtraSettingButton = () => {
-      serviceProviderExtraSettingButton.addClass('book-search-plugin__hide');
-    };
-    const showServiceProviderExtraSettingButton = () => {
-      serviceProviderExtraSettingButton.removeClass('book-search-plugin__hide');
-    };
     const hideServiceProviderExtraSettingDropdown = () => {
       if (preferredLocaleDropdownSetting !== undefined) {
         preferredLocaleDropdownSetting.settingEl.addClass('book-search-plugin__hide');
@@ -210,24 +195,13 @@ export class BookSearchSettingTab extends PluginSettingTab {
     ) => {
       // The per-search locale prompt only applies to providers that use a locale.
       askForLocaleSetting?.settingEl.toggleClass('book-search-plugin__hide', !providerUsesLocale(serviceProvider));
-      naverShutdownWarningSetting?.settingEl.toggleClass(
-        'book-search-plugin__hide',
-        serviceProvider !== ServiceProvider.naver,
-      );
-      if (serviceProvider === ServiceProvider.naver) {
-        showServiceProviderExtraSettingButton();
-        hideServiceProviderExtraSettingDropdown();
-        hideCoverImageEdgeCurlToggle();
-      } else if (serviceProvider === ServiceProvider.kakao) {
-        hideServiceProviderExtraSettingButton();
+      if (serviceProvider === ServiceProvider.kakao) {
         hideServiceProviderExtraSettingDropdown();
         hideCoverImageEdgeCurlToggle();
       } else if (serviceProvider === ServiceProvider.openlibrary) {
-        hideServiceProviderExtraSettingButton();
         showServiceProviderExtraSettingDropdown();
         hideCoverImageEdgeCurlToggle();
       } else {
-        hideServiceProviderExtraSettingButton();
         showServiceProviderExtraSettingDropdown();
         showCoverImageEdgeCurlToggle();
       }
@@ -240,10 +214,6 @@ export class BookSearchSettingTab extends PluginSettingTab {
         dropDown.addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`);
         dropDown.addOption(ServiceProvider.kakao, `${ServiceProvider.kakao} (Korean)`);
         dropDown.addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`);
-        // Naver can no longer be chosen; it is listed only for users who still have it selected.
-        if (this.plugin.settings?.serviceProvider === ServiceProvider.naver) {
-          dropDown.addOption(ServiceProvider.naver, `${ServiceProvider.naver} (Korean, service ended)`);
-        }
         dropDown.setValue(this.plugin.settings?.serviceProvider ?? ServiceProvider.google);
         dropDown.onChange(async value => {
           const newValue = value as ServiceProvider;
@@ -251,19 +221,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
           this.plugin.settings['serviceProvider'] = newValue;
           await this.plugin.saveSettings();
         });
-      })
-      .addExtraButton(component => {
-        serviceProviderExtraSettingButton = component.extraSettingsEl;
-        toggleServiceProviderExtraSettings();
-        component.onClick(() => {
-          new SettingServiceProviderModal(this.plugin).open();
-        });
       });
-
-    naverShutdownWarningSetting = new Setting(containerEl)
-      .setName('⚠️ Naver Book Search API ended')
-      .setDesc(NAVER_SHUTDOWN_MESSAGE)
-      .setClass('book-search-plugin__settings--naver_shutdown');
     toggleServiceProviderExtraSettings();
 
     preferredLocaleDropdownSetting = new Setting(containerEl)
