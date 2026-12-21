@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.8.2](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.1...0.8.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* create missing note and cover folders and report cover save failures ([6a997ef](https://github.com/anpigon/obsidian-book-search-plugin/commit/6a997ef57d91883dc3c94d66483b8940881b1ae1)), closes [#102](https://github.com/anpigon/obsidian-book-search-plugin/issues/102) [#113](https://github.com/anpigon/obsidian-book-search-plugin/issues/113) [#133](https://github.com/anpigon/obsidian-book-search-plugin/issues/133) [#106](https://github.com/anpigon/obsidian-book-search-plugin/issues/106) [#112](https://github.com/anpigon/obsidian-book-search-plugin/issues/112)
+* **google:** explain API errors by status code and verify the key with a real request ([5adc012](https://github.com/anpigon/obsidian-book-search-plugin/commit/5adc012235f53d4512abf1280f27b6c804306b4f)), closes [#152](https://github.com/anpigon/obsidian-book-search-plugin/issues/152) [#73](https://github.com/anpigon/obsidian-book-search-plugin/issues/73) [#128](https://github.com/anpigon/obsidian-book-search-plugin/issues/128) [#163](https://github.com/anpigon/obsidian-book-search-plugin/issues/163) [#121](https://github.com/anpigon/obsidian-book-search-plugin/issues/121) [#159](https://github.com/anpigon/obsidian-book-search-plugin/issues/159) [#120](https://github.com/anpigon/obsidian-book-search-plugin/issues/120) [#164](https://github.com/anpigon/obsidian-book-search-plugin/issues/164)
+* **google:** keep array and string defaults when optional fields are missing ([1614a91](https://github.com/anpigon/obsidian-book-search-plugin/commit/1614a9167dacc1ef1c77449ec5485a6501a278b3)), closes [#101](https://github.com/anpigon/obsidian-book-search-plugin/issues/101)
+* **google:** search ISBNs with the isbn: qualifier and drop language restriction ([fb74948](https://github.com/anpigon/obsidian-book-search-plugin/commit/fb74948dd623b2b85ec0933ed1b562a25b1d9d5b)), closes [#57](https://github.com/anpigon/obsidian-book-search-plugin/issues/57) [#138](https://github.com/anpigon/obsidian-book-search-plugin/issues/138) [#49](https://github.com/anpigon/obsidian-book-search-plugin/issues/49) [#126](https://github.com/anpigon/obsidian-book-search-plugin/issues/126)
+* **settings:** attach suggestion list to the input document so popout settings work ([887b7d3](https://github.com/anpigon/obsidian-book-search-plugin/commit/887b7d37dd3e13bc9c471b1f0b439f073181ab9f)), closes [#162](https://github.com/anpigon/obsidian-book-search-plugin/issues/162)
+
 ### [0.8.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.0...0.8.1) (2026-12-20)
 
 
