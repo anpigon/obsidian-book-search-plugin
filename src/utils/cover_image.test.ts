@@ -60,6 +60,15 @@ describe('saveBinaryToVault', () => {
     expect(createBinary).toHaveBeenCalledWith('a.jpg', data);
   });
 
+  it('saves into the existing folder when only the letter case differs', async () => {
+    const { app, createBinary, createFolder } = createFakeApp();
+    app.vault.getAllLoadedFiles = () =>
+      [{ path: 'Covers', children: [] }] as unknown as ReturnType<App['vault']['getAllLoadedFiles']>;
+    createFolder.mockRejectedValueOnce(new Error('Folder already exists.'));
+    await expect(saveBinaryToVault(app, 'covers', 'a.jpg', data)).resolves.toBe('Covers/a.jpg');
+    expect(createBinary).toHaveBeenCalledWith('Covers/a.jpg', data);
+  });
+
   it('overwrites an existing file instead of failing', async () => {
     const { app, createBinary, modifyBinary } = createFakeApp(['Covers/a.jpg'], ['Covers']);
     await expect(saveBinaryToVault(app, 'Covers', 'a.jpg', data)).resolves.toBe('Covers/a.jpg');
