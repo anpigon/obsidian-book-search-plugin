@@ -14,6 +14,30 @@ export function isISBN(str: string) {
   return /^(97(8|9))?\d{9}(\d|X)$/.test(str);
 }
 
+// Most file systems limit a single file name to 255 bytes (not characters), and UTF-8 encodes
+// Korean/CJK characters as 3 bytes each. Leave room for the extension and for a "(1)"-style suffix.
+export const MAX_FILE_NAME_BYTES = 200;
+
+function utf8ByteLength(char: string) {
+  const code = char.codePointAt(0) ?? 0;
+  if (code < 0x80) return 1;
+  if (code < 0x800) return 2;
+  if (code < 0x10000) return 3;
+  return 4;
+}
+
+// Truncates a file name (without extension) to at most `maxBytes` UTF-8 bytes without splitting a character.
+export function truncateFileName(name: string, maxBytes = MAX_FILE_NAME_BYTES) {
+  let bytes = 0;
+  let result = '';
+  for (const char of name) {
+    bytes += utf8ByteLength(char);
+    if (bytes > maxBytes) break;
+    result += char;
+  }
+  return result.trim();
+}
+
 export function makeFileName(book: Book, fileNameFormat?: string, extension = 'md') {
   let result;
   if (fileNameFormat) {
@@ -21,7 +45,7 @@ export function makeFileName(book: Book, fileNameFormat?: string, extension = 'm
   } else {
     result = !book.author ? book.title : `${book.title} - ${book.author}`;
   }
-  return replaceIllegalFileNameCharactersInString(result) + `.${extension}`;
+  return truncateFileName(replaceIllegalFileNameCharactersInString(result)) + `.${extension}`;
 }
 
 export function changeSnakeCase(book: Book) {
