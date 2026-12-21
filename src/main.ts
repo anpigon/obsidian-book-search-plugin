@@ -12,6 +12,7 @@ import {
   useTemplaterPluginInFile,
   executeInlineScriptsTemplates,
 } from '@utils/template';
+import { ensureFolderExists } from '@utils/folder';
 import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
 
 export default class BookSearchPlugin extends Plugin {
@@ -123,11 +124,13 @@ export default class BookSearchPlugin extends Plugin {
       }
 
       const imageData = response.arrayBuffer;
+      await ensureFolderExists(this.app, directory);
       const filePath = `${directory}/${imageName}`;
       await this.app.vault.adapter.writeBinary(filePath, imageData);
       return filePath;
     } catch (error) {
       console.error('Error downloading or saving image:', error);
+      this.showNotice(`Failed to save the cover image: ${error instanceof Error ? error.message : String(error)}`);
       return '';
     }
   }
@@ -164,6 +167,7 @@ export default class BookSearchPlugin extends Plugin {
       // TODO: If the same file exists, it asks if you want to overwrite it.
       // create new File
       const fileName = makeFileName(book, this.settings.fileNameFormat);
+      await ensureFolderExists(this.app, this.settings.folder);
       const filePath = `${this.settings.folder}/${fileName}`;
       const targetFile = await this.app.vault.create(filePath, renderedContents);
 
