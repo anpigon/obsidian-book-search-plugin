@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.9.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.4...0.9.0) (2026-12-21)
+
+
+### Features
+
+* **kakao:** add Kakao book search provider for the ended Naver API ([f62925c](https://github.com/anpigon/obsidian-book-search-plugin/commit/f62925cf4dcf96db9dd4f3c7230093d5bae339f6)), closes [#161](https://github.com/anpigon/obsidian-book-search-plugin/issues/161)
+
+
+### Bug Fixes
+
+* **settings:** clear key fields after saving and hide Ask for Locale for providers without locale ([ce591a7](https://github.com/anpigon/obsidian-book-search-plugin/commit/ce591a7ab9c3cd4dc34112a36703662f3ed1134b)), closes [#161](https://github.com/anpigon/obsidian-book-search-plugin/issues/161)
+
 ### [0.8.4](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.3...0.8.4) (2026-12-21)
 
 
