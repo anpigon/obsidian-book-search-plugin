@@ -8,6 +8,12 @@ describe('migrateAwayFromNaver', () => {
     expect(settings).toEqual({ serviceProvider: ServiceProvider.google, naverShutdownMigrated: true });
   });
 
+  it('switches a Naver user who already has a Kakao key to Kakao', () => {
+    const settings = { serviceProvider: ServiceProvider.naver, naverShutdownMigrated: false, kakaoApiKey: 'abc' };
+    expect(migrateAwayFromNaver(settings)).toBe(true);
+    expect(settings.serviceProvider).toBe(ServiceProvider.kakao);
+  });
+
   it('keeps Google and Open Library users on their provider', () => {
     for (const serviceProvider of [ServiceProvider.google, ServiceProvider.openlibrary]) {
       const settings = { serviceProvider, naverShutdownMigrated: false };
@@ -27,6 +33,11 @@ describe('Naver shutdown notice', () => {
   it('detects the Naver provider', () => {
     expect(isNaverProvider({ serviceProvider: ServiceProvider.naver })).toBe(true);
     expect(isNaverProvider({ serviceProvider: ServiceProvider.google })).toBe(false);
+  });
+
+  it('points users to Kakao in Korean and English', () => {
+    expect(NAVER_SHUTDOWN_MESSAGE).toContain('카카오');
+    expect(NAVER_SHUTDOWN_MESSAGE).toContain('Kakao');
   });
 
   it('mentions the shutdown date in Korean and English', () => {

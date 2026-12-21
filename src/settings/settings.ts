@@ -2,6 +2,7 @@ import { replaceDateInString } from '@utils/utils';
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 
 import { GoogleBooksApi } from '@apis/google_books_api';
+import { KakaoBooksApi } from '@apis/kakao_books_api';
 import { ServiceProvider } from '@src/constants';
 import languages from '@utils/languages';
 import { NAVER_SHUTDOWN_MESSAGE } from '@utils/naver_shutdown';
@@ -29,6 +30,7 @@ export interface BookSearchPluginSettings {
   serviceProvider: ServiceProvider;
   naverClientId: string;
   naverClientSecret: string;
+  kakaoApiKey: string; // Kakao REST API key
   localePreference: string;
   apiKey: string;
   openPageOnCompletion: boolean;
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   serviceProvider: ServiceProvider.google,
   naverClientId: '',
   naverClientSecret: '',
+  kakaoApiKey: '',
   localePreference: 'default',
   apiKey: '',
   openPageOnCompletion: true,
@@ -210,6 +213,10 @@ export class BookSearchSettingTab extends PluginSettingTab {
         showServiceProviderExtraSettingButton();
         hideServiceProviderExtraSettingDropdown();
         hideCoverImageEdgeCurlToggle();
+      } else if (serviceProvider === ServiceProvider.kakao) {
+        hideServiceProviderExtraSettingButton();
+        hideServiceProviderExtraSettingDropdown();
+        hideCoverImageEdgeCurlToggle();
       } else if (serviceProvider === ServiceProvider.openlibrary) {
         hideServiceProviderExtraSettingButton();
         showServiceProviderExtraSettingDropdown();
@@ -226,8 +233,12 @@ export class BookSearchSettingTab extends PluginSettingTab {
       .setClass('book-search-plugin__settings--service_provider')
       .addDropdown(dropDown => {
         dropDown.addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`);
-        dropDown.addOption(ServiceProvider.naver, `${ServiceProvider.naver} (Korean, service ended)`);
+        dropDown.addOption(ServiceProvider.kakao, `${ServiceProvider.kakao} (Korean)`);
         dropDown.addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`);
+        // Naver can no longer be chosen; it is listed only for users who still have it selected.
+        if (this.plugin.settings?.serviceProvider === ServiceProvider.naver) {
+          dropDown.addOption(ServiceProvider.naver, `${ServiceProvider.naver} (Korean, service ended)`);
+        }
         dropDown.setValue(this.plugin.settings?.serviceProvider ?? ServiceProvider.google);
         dropDown.onChange(async value => {
           const newValue = value as ServiceProvider;
@@ -336,6 +347,45 @@ export class BookSearchSettingTab extends PluginSettingTab {
             this.plugin.settings.coverImagePath = value.trim();
             await this.plugin.saveSettings();
           });
+      });
+
+    // Kakao API Settings
+    this.createHeader('Kakao API Settings', containerEl);
+    const kakaoDesc = document.createDocumentFragment();
+    kakaoDesc.createDiv({
+      text: 'Needed for the "kakao" service provider. Create an app in Kakao Developers and copy its REST API key. Do not share your key with anyone.',
+    });
+    kakaoDesc.createDiv({ text: 'For security reason, saved key is not shown in this field after saved.' });
+    let tempKakaoKey = '';
+    new Setting(containerEl)
+      .setName('Kakao REST API Key')
+      .setDesc(kakaoDesc)
+      .addText(text => {
+        text.inputEl.type = 'password';
+        text.setValue('').onChange(value => {
+          tempKakaoKey = value.trim();
+        });
+      })
+      .addButton(button => {
+        button.setButtonText('Save Key').onClick(async () => {
+          this.plugin.settings.kakaoApiKey = tempKakaoKey;
+          await this.plugin.saveSettings();
+          new Notice('Kakao API key Saved');
+        });
+      });
+    new Setting(containerEl)
+      .setName('Kakao Status Check')
+      .setDesc('Sends a real request to Kakao to check whether your saved REST API key works.')
+      .addButton(button => {
+        button.setButtonText('API Check').onClick(async () => {
+          button.setDisabled(true).setButtonText('Checking...');
+          try {
+            const { message } = await KakaoBooksApi.checkConnection(this.plugin.settings.kakaoApiKey);
+            new Notice(message, 10000);
+          } finally {
+            button.setDisabled(false).setButtonText('API Check');
+          }
+        });
       });
 
     // Google API Settings

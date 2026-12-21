@@ -219,12 +219,14 @@ export default class BookSearchPlugin extends Plugin {
 
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-    // The Naver book search API has ended: switch users who still had it selected to Google (once).
+    // The Naver book search API has ended: switch users who still had it selected to Kakao (when a key is set) or Google (once).
     const wasNaver = isNaverProvider(this.settings);
     if (migrateAwayFromNaver(this.settings)) {
       await this.saveSettings();
       if (wasNaver) {
-        this.showNotice(`${NAVER_SHUTDOWN_MESSAGE}\n(Service provider was switched to Google.)`);
+        this.showNotice(
+          `${NAVER_SHUTDOWN_MESSAGE}\n(Service provider was switched to ${this.settings.serviceProvider}.)`,
+        );
       }
     }
   }
