@@ -17,7 +17,7 @@ import { createMetadataInsertions } from '@utils/frontmatter';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
-  makeFileName,
+  makeCoverImageName,
   makeNotePath,
   applyDefaultFrontMatter,
   toStringFrontMatter,
@@ -86,7 +86,7 @@ export default class BookSearchPlugin extends Plugin {
     if (enableCoverImageSave) {
       const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
       if (coverImageUrl) {
-        const imageName = makeFileName(book, this.settings.fileNameFormat, 'jpg');
+        const imageName = makeCoverImageName(book, this.settings.folder, this.settings.fileNameFormat);
         book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
       }
     }

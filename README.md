@@ -113,7 +113,7 @@ For those who enable this feature, we've added CSS styling to ensure that cover 
 
 Set the folder location where the new file is created. Otherwise, a new file is created in the Obsidian Root folder.
 
-You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values, and a folder whose variables are all empty is skipped.
+You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values, and a folder name that ends up empty is skipped. If cover images are saved, the folder names from variables are added to the image file name, so that books in different folders do not share a cover.
 
 ### New file name
 

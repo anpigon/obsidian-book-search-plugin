@@ -1,5 +1,5 @@
 import { Book } from '@models/book.model';
-import { makeFileName, makeNotePath } from './utils';
+import { makeCoverImageName, makeFileName, makeNotePath } from './utils';
 
 // utils.ts imports an enum from the settings tab, which needs the Obsidian runtime.
 jest.mock('@settings/settings', () => jest.fn());
@@ -56,6 +56,22 @@ describe('makeNotePath', () => {
       window.moment.duration = jest.fn();
 
       expect(makeNotePath(book, '{{DATE:YYYY/MM}}', '{{DATE:YYYY/MM}}')).toBe('202612/202612.md');
+    });
+  });
+
+  test('splits on a separator followed by stray closing braces', () => {
+    expect(makeNotePath(book, '', '{{publishYear}}/Shelf}}')).toBe('1843/Shelf.md');
+  });
+
+  describe('cover image name', () => {
+    test('keeps the folders that tell two notes apart', () => {
+      expect(makeCoverImageName(book, 'Books/{{publishYear}}', '{{author}}/{{title}}')).toBe(
+        `1843 - ${AUTHORS} - EitherOr.jpg`,
+      );
+    });
+
+    test('is unchanged without variable folders', () => {
+      expect(makeCoverImageName(book, '01. Books', '{{title}}')).toBe('EitherOr.jpg');
     });
   });
 

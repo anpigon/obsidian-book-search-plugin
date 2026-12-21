@@ -15,8 +15,12 @@ export async function ensureFolderExists(app: App, folderPath: string): Promise<
     } catch (error) {
       // Another call may have created it in the meantime.
       if (app.vault.getAbstractFileByPath(current)) continue;
+      if (!/already exists/i.test(String(error))) throw error;
       const lowerCased = current.toLowerCase();
-      const match = app.vault.getAllLoadedFiles().find(file => file.path.toLowerCase() === lowerCased);
+      // Only folders have `children`; a file with the same name cannot be used.
+      const match = app.vault
+        .getAllLoadedFiles()
+        .find(file => 'children' in file && file.path.toLowerCase() === lowerCased);
       if (!match) throw error;
       current = match.path;
     }
