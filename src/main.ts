@@ -14,6 +14,7 @@ import {
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
 import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
+import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 
 export default class BookSearchPlugin extends Plugin {
   settings: BookSearchPluginSettings;
@@ -112,7 +113,7 @@ export default class BookSearchPlugin extends Plugin {
     try {
       // Use Obsidian's requestUrl method to fetch the image data:
       const response = await requestUrl({
-        url: imageUrl,
+        url: upgradeToHttps(imageUrl),
         method: 'GET',
         headers: {
           Accept: 'image/*',
@@ -123,11 +124,7 @@ export default class BookSearchPlugin extends Plugin {
         throw new Error(`Failed to download image: ${response.status}`);
       }
 
-      const imageData = response.arrayBuffer;
-      await ensureFolderExists(this.app, directory);
-      const filePath = `${directory}/${imageName}`;
-      await this.app.vault.adapter.writeBinary(filePath, imageData);
-      return filePath;
+      return await saveBinaryToVault(this.app, directory, imageName, response.arrayBuffer);
     } catch (error) {
       console.error('Error downloading or saving image:', error);
       this.showNotice(`Failed to save the cover image: ${error instanceof Error ? error.message : String(error)}`);
