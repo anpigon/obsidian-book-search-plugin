@@ -1,11 +1,12 @@
 import { replaceDateInString } from '@utils/utils';
-import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting, TextComponent } from 'obsidian';
 
 import { GoogleBooksApi } from '@apis/google_books_api';
 import { KakaoBooksApi } from '@apis/kakao_books_api';
 import { ServiceProvider } from '@src/constants';
 import languages from '@utils/languages';
 import { NAVER_SHUTDOWN_MESSAGE } from '@utils/naver_shutdown';
+import { providerUsesLocale } from '@utils/provider_settings';
 import { SettingServiceProviderModal } from '@views/setting_service_provider_modal';
 import BookSearchPlugin from '../main';
 import { FileNameFormatSuggest } from './suggesters/FileNameFormatSuggester';
@@ -174,6 +175,8 @@ export class BookSearchSettingTab extends PluginSettingTab {
     // eslint-disable-next-line prefer-const
     let coverImageEdgeCurlToggleSetting: Setting;
     // eslint-disable-next-line prefer-const
+    let askForLocaleSetting: Setting;
+    // eslint-disable-next-line prefer-const
     let naverShutdownWarningSetting: Setting | undefined;
     const hideServiceProviderExtraSettingButton = () => {
       serviceProviderExtraSettingButton.addClass('book-search-plugin__hide');
@@ -205,6 +208,8 @@ export class BookSearchSettingTab extends PluginSettingTab {
     const toggleServiceProviderExtraSettings = (
       serviceProvider: ServiceProvider = this.plugin.settings?.serviceProvider,
     ) => {
+      // The per-search locale prompt only applies to providers that use a locale.
+      askForLocaleSetting?.settingEl.toggleClass('book-search-plugin__hide', !providerUsesLocale(serviceProvider));
       naverShutdownWarningSetting?.settingEl.toggleClass(
         'book-search-plugin__hide',
         serviceProvider !== ServiceProvider.naver,
@@ -302,7 +307,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     // A toggle whether or not to ask for the locale every time a search is made
-    new Setting(containerEl)
+    askForLocaleSetting = new Setting(containerEl)
       .setName('Ask for Locale')
       .setDesc('Toggle to enable or disable asking for the locale every time a search is made.')
       .addToggle(toggle =>
@@ -321,6 +326,9 @@ export class BookSearchSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }),
       );
+
+    // Settings created after the provider dropdown must be shown/hidden for the current provider on first render too.
+    toggleServiceProviderExtraSettings();
 
     new Setting(containerEl)
       .setName('Enable Cover Image Save')
@@ -357,19 +365,31 @@ export class BookSearchSettingTab extends PluginSettingTab {
     });
     kakaoDesc.createDiv({ text: 'For security reason, saved key is not shown in this field after saved.' });
     let tempKakaoKey = '';
+    let kakaoKeyEdited = false;
+    let kakaoKeyInput: TextComponent | undefined;
     new Setting(containerEl)
       .setName('Kakao REST API Key')
       .setDesc(kakaoDesc)
       .addText(text => {
+        kakaoKeyInput = text;
         text.inputEl.type = 'password';
         text.setValue('').onChange(value => {
           tempKakaoKey = value.trim();
+          kakaoKeyEdited = true;
         });
       })
       .addButton(button => {
         button.setButtonText('Save Key').onClick(async () => {
+          // The field is cleared after saving, so an untouched field must not overwrite the saved key.
+          if (!kakaoKeyEdited) {
+            new Notice('Enter a key first');
+            return;
+          }
           this.plugin.settings.kakaoApiKey = tempKakaoKey;
           await this.plugin.saveSettings();
+          tempKakaoKey = '';
+          kakaoKeyEdited = false;
+          kakaoKeyInput?.setValue('');
           new Notice('Kakao API key Saved');
         });
       });
@@ -417,19 +437,31 @@ export class BookSearchSettingTab extends PluginSettingTab {
       text: 'For security reason, saved API key is not shown in this textarea after saved.',
     });
     let tempKeyValue = '';
+    let googleKeyEdited = false;
+    let googleKeyInput: TextComponent | undefined;
     new Setting(containerEl)
       .setName('Set API Key')
       .setDesc(googleAPISetDesc)
       .addText(text => {
+        googleKeyInput = text;
         text.inputEl.type = 'password';
         text.setValue('').onChange(async value => {
           tempKeyValue = value;
+          googleKeyEdited = true;
         });
       })
       .addButton(button => {
         button.setButtonText('Save Key').onClick(async () => {
+          // The field is cleared after saving, so an untouched field must not overwrite the saved key.
+          if (!googleKeyEdited) {
+            new Notice('Enter a key first');
+            return;
+          }
           this.plugin.settings.apiKey = tempKeyValue;
           await this.plugin.saveSettings();
+          tempKeyValue = '';
+          googleKeyEdited = false;
+          googleKeyInput?.setValue('');
           new Notice('API key Saved');
         });
       });
