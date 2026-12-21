@@ -10,6 +10,7 @@ function createFakeApp(existing: string[] = []) {
   const app = {
     vault: {
       getAbstractFileByPath: (path: string) => (folders.has(path) ? { path } : null),
+      getAllLoadedFiles: () => [],
       createFolder,
     },
   } as unknown as App;
@@ -48,7 +49,15 @@ describe('ensureFolderExists (#102 #113 #133 #106 #112)', () => {
       folders.add(path);
       throw new Error('Folder already exists.');
     });
-    await expect(ensureFolderExists(app, 'Books')).resolves.toBeUndefined();
+    await expect(ensureFolderExists(app, 'Books')).resolves.toBe('Books');
+  });
+
+  it('reuses a folder that differs only in letter case', async () => {
+    const { app, createFolder } = createFakeApp();
+    app.vault.getAllLoadedFiles = () => [{ path: 'Books' }] as ReturnType<App['vault']['getAllLoadedFiles']>;
+    createFolder.mockRejectedValueOnce(new Error('Folder already exists.'));
+    await expect(ensureFolderExists(app, 'books/New')).resolves.toBe('Books/New');
+    expect(createFolder).toHaveBeenLastCalledWith('Books/New');
   });
 
   it('rethrows other failures', async () => {

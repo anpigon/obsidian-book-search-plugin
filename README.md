@@ -113,11 +113,15 @@ For those who enable this feature, we've added CSS styling to ensure that cover 
 
 Set the folder location where the new file is created. Otherwise, a new file is created in the Obsidian Root folder.
 
+You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values, and a folder whose variables are all empty is skipped.
+
 ### New file name
 
 You can set the file name format. The default format is `{{title}} - {{author}}`.
 You can use `{{DATE}}` or `{{DATE:YYYYMMDD}}` to set a unique file name.
 To put the publication year in the name, use `{{publishYear}}`, for example `{{title}} ({{publishYear}})`.
+
+Use `/` (or `\`) to create subfolders under the new file location: `{{author}}/{{title}}` creates the note `title.md` in a folder named after the author. Only separators you type in the setting create folders; a `/` inside a book title or author name is removed. Several authors stay in one folder, such as `First Author, Second Author`.
 
 ### Template file
 
