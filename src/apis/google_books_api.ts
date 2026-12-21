@@ -1,6 +1,29 @@
-import { apiGet, BaseBooksApiImpl } from '@apis/base_api';
+import { ApiRequestError, apiGet, BaseBooksApiImpl } from '@apis/base_api';
 import { Book } from '@models/book.model';
 import { GoogleBooksResponse, VolumeInfo } from './models/google_books_response';
+
+const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
+
+// Explains what a failed Google Books request usually means and what to do about it.
+export function describeGoogleBooksError(status: number, hasApiKey: boolean): string {
+  switch (status) {
+    case 429:
+      return hasApiKey
+        ? 'The request quota for your API key has been exceeded. Try again later, or switch the service provider to Open Library in the plugin settings.'
+        : 'The shared daily quota for requests without an API key has been used up. Set your own Google Books API key in the plugin settings (Google API Settings), or switch the service provider to Open Library.';
+    case 400:
+    case 403:
+      return hasApiKey
+        ? 'Check that your Google Books API key is correct and that the Books API is enabled for it in Google Cloud.'
+        : 'Google rejected the request. If you set an API key it may be invalid; otherwise set a valid Google Books API key in the plugin settings.';
+    case 401:
+      return 'Google did not authorize the request. Check your Google Books API key in the plugin settings.';
+    default:
+      return status >= 500
+        ? 'Google Books is temporarily unavailable. Try again later.'
+        : 'Check your network connection and the plugin settings.';
+  }
+}
 
 export class GoogleBooksApi implements BaseBooksApiImpl {
   private static readonly MAX_RESULTS = 40;
@@ -48,12 +71,30 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
   async getByQuery(query: string, options?: Record<string, string>): Promise<Book[]> {
     try {
       const params = this.buildSearchParams(query, options);
-      const searchResults = await apiGet<GoogleBooksResponse>('https://www.googleapis.com/books/v1/volumes', params);
+      const searchResults = await apiGet<GoogleBooksResponse>(GOOGLE_BOOKS_URL, params);
       if (!searchResults?.totalItems) return [];
       return searchResults.items.map(({ volumeInfo }) => this.createBookItem(volumeInfo));
     } catch (error) {
       console.warn(error);
+      if (error instanceof ApiRequestError) {
+        throw new Error(`${error.message}. ${describeGoogleBooksError(error.status, !!this.apiKey)}`);
+      }
       throw error;
+    }
+  }
+
+  // Sends a real minimal request so the settings can tell whether the key works.
+  static async checkConnection(apiKey?: string): Promise<{ ok: boolean; message: string }> {
+    const params: Record<string, string | number> = { q: 'isbn:9780061876721', maxResults: 1 };
+    if (apiKey) params['key'] = apiKey;
+    try {
+      await apiGet<GoogleBooksResponse>(GOOGLE_BOOKS_URL, params);
+      return { ok: true, message: apiKey ? 'API key works.' : 'Request succeeded (no API key set).' };
+    } catch (error) {
+      if (error instanceof ApiRequestError) {
+        return { ok: false, message: `${error.message}. ${describeGoogleBooksError(error.status, !!apiKey)}` };
+      }
+      return { ok: false, message: `Request failed. ${(error as Error)?.message ?? error}` };
     }
   }
 

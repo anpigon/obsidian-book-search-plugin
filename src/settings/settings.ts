@@ -1,6 +1,7 @@
 import { replaceDateInString } from '@utils/utils';
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 
+import { GoogleBooksApi } from '@apis/google_books_api';
 import { ServiceProvider } from '@src/constants';
 import languages from '@utils/languages';
 import { SettingServiceProviderModal } from '@views/setting_service_provider_modal';
@@ -332,13 +333,15 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Status Check')
-      .setDesc('check whether API key is saved. It does not guarantee that the API key is valid or invalid.')
+      .setDesc('Sends a real request to Google Books to check whether your API key (or anonymous access) works.')
       .addButton(button => {
         button.setButtonText('API Check').onClick(async () => {
-          if (this.plugin.settings.apiKey.length) {
-            new Notice('API key exist.');
-          } else {
-            new Notice('API key does not exist.');
+          button.setDisabled(true).setButtonText('Checking...');
+          try {
+            const { message } = await GoogleBooksApi.checkConnection(this.plugin.settings.apiKey);
+            new Notice(message, 10000);
+          } finally {
+            button.setDisabled(false).setButtonText('API Check');
           }
         });
       });
