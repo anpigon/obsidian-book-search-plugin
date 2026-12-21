@@ -12,7 +12,7 @@ describe('util.js', () => {
 
   it('replaceIllegalFileNameCharactersInString 1', () => {
     expect(utils.replaceIllegalFileNameCharactersInString('재레드 다이아몬드의 <대변동 : 위기, 선택, 변화>')).toBe(
-      '재레드 다이아몬드의 대변동 위기 선택 변화',
+      '재레드 다이아몬드의 대변동 위기, 선택, 변화',
     );
   });
 
@@ -20,6 +20,10 @@ describe('util.js', () => {
     expect(utils.replaceIllegalFileNameCharactersInString('2022 고시넷 초록이 NCS 모듈형 1 | 통합기본서(2판)')).toBe(
       '2022 고시넷 초록이 NCS 모듈형 1 통합기본서(2판)',
     );
+  });
+
+  it('replaceIllegalFileNameCharactersInString keeps commas', () => {
+    expect(utils.replaceIllegalFileNameCharactersInString('Sagan, Carl')).toBe('Sagan, Carl');
   });
 
   it('makeFileName 1', () => {
@@ -40,6 +44,10 @@ describe('util.js', () => {
 
   it('makeFileName 4', () => {
     expect(utils.makeFileName(book, '{{author}}-{{title}}')).toBe('칼 세이건-코스모스.md');
+  });
+
+  it('makeFileName keeps the comma in a "{{author}}, {{title}}" format', () => {
+    expect(utils.makeFileName(book, '{{author}}, {{title}}')).toBe('칼 세이건, 코스모스.md');
   });
 
   it('makeFileName 5', () => {
