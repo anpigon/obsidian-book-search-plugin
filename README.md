@@ -162,14 +162,18 @@ updated: {{DATE:YYYY-MM-DD HH:mm:ss}}
 ---
 
 %% To use an image URL from the server, use the following syntax: %%
-<%* if (tp.frontmatter.cover && tp.frontmatter.cover.trim() !== "") { tR += `![cover|150](${tp.frontmatter.cover})` } %>
+<%* if ("{{coverUrl}}" !== "") { tR += `![cover|150]({{coverUrl}})` } %>
 
 %% To save images locally, enable the 'Enable Cover Image Save' option in the settings and enter as follows: %%
-<%* if (tp.frontmatter.localCover && tp.frontmatter.localCover.trim() !== "") { tR += `![[${tp.frontmatter.localCover}|150]]` } %>
+<%* if ("{{localCoverImage}}" !== "") { tR += `![[{{localCoverImage}}|150]]` } %>
 
 # {{title}}
 
 ```
+
+> [!note] Why the cover lines use `{{coverUrl}}` instead of `tp.frontmatter`
+> The plugin replaces `{{...}}` variables before Templater runs, so `"{{coverUrl}}"` is already the real URL (or an empty string) when the script executes.
+> `tp.frontmatter.cover` does not work here: while Templater processes a new note, `tp.frontmatter` only sees the frontmatter that already exists in the file, not the frontmatter written by the template itself ([Templater#1631](https://github.com/SilentVoid13/Templater/issues/1631)). It would only work when you apply the template to a note that already has those properties. The same applies to `localCover`.
 
 <br>
 
