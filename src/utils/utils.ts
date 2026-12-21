@@ -70,10 +70,7 @@ function renderFolderSegment(book: Book, segment: string) {
 }
 
 function renderNoteParts(book: Book, folder: string, fileNameFormat = '') {
-  const folders = splitPath(folder).map(segment => ({
-    name: renderFolderSegment(book, segment),
-    hasVariable: segment.includes('{{'),
-  }));
+  const folders = splitPath(folder).map(segment => renderFolderSegment(book, segment));
 
   const nameFormats = splitPath(fileNameFormat).filter(isPathSegment);
   const nameFormat = nameFormats.pop();
@@ -98,21 +95,27 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
   const { folders, subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
   const fileName = makeNameOrDefault(book, nameFormat, extension);
 
-  return [...folders.map(({ name }) => name), ...subfolders, fileName].filter(isPathSegment).join('/');
+  return [...folders, ...subfolders, fileName].filter(isPathSegment).join('/');
 }
 
-// Sanitized values never contain `@`, so parts joined with it cannot be confused with a title such as "A - B".
-const COVER_NAME_SEPARATOR = ' @ ';
+// FNV-1a: a short, stable tag for a note path.
+function hashPath(path: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < path.length; i++) {
+    hash = Math.imul(hash ^ path.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
 
-// Cover images share one folder, so the folders that tell two notes apart go into the image name.
+// Cover images share one folder. When notes can land in different folders, two books may have the same
+// file name, so the image name gets a tag derived from the note path.
 export function makeCoverImageName(book: Book, folder: string, fileNameFormat?: string, extension = 'jpg') {
-  const { folders, subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
-  const prefixes = [...folders.filter(f => f.hasVariable).map(({ name }) => name), ...subfolders].filter(isPathSegment);
+  const { subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
   const fileName = makeNameOrDefault(book, nameFormat, extension);
-  if (!prefixes.length) return fileName;
+  if (!folder.includes('{{') && !subfolders.length) return fileName;
 
-  const baseName = fileName.slice(0, -(extension.length + 1));
-  return `${truncateFileName([...prefixes, baseName].join(COVER_NAME_SEPARATOR))}.${extension}`;
+  const baseName = truncateFileName(fileName.slice(0, -(extension.length + 1)), MAX_FILE_NAME_BYTES - 9);
+  return `${baseName} ${hashPath(makeNotePath(book, folder, fileNameFormat))}.${extension}`;
 }
 
 export function changeSnakeCase(book: Book) {

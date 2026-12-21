@@ -64,18 +64,22 @@ describe('makeNotePath', () => {
   });
 
   describe('cover image name', () => {
-    test('keeps the folders that tell two notes apart', () => {
-      expect(makeCoverImageName(book, 'Books/{{publishYear}}', '{{author}}/{{title}}')).toBe(
-        `1843 @ ${AUTHORS} @ EitherOr.jpg`,
-      );
+    test.each([
+      ['Books/{{publishYear}}', '{{title}}'],
+      ['', '{{author}}/{{title}}'],
+    ])('is tagged when the folder can differ (%s, %s)', (folder, format) => {
+      expect(makeCoverImageName(book, folder, format)).toMatch(/^EitherOr [0-9a-f]{8}\.jpg$/);
     });
 
-    test('keeps the boundary between folder and title', () => {
-      const first = { ...book, author: 'Ann', title: 'B - C' };
-      const second = { ...book, author: 'Ann - B', title: 'C' };
-      expect(makeCoverImageName(first, '{{author}}', '{{title}}')).not.toBe(
-        makeCoverImageName(second, '{{author}}', '{{title}}'),
-      );
+    test('differs between notes in different folders', () => {
+      const format = '{{author}}/Shelf/{{publisher}}';
+      const first = makeCoverImageName({ ...book, author: 'X', publisher: '' }, format, 'T');
+      const second = makeCoverImageName({ ...book, author: '', publisher: 'X' }, format, 'T');
+      expect(first).not.toBe(second);
+    });
+
+    test('takes no characters from literal folder names', () => {
+      expect(makeCoverImageName(book, '#{{publishYear}}', '{{title}}')).not.toContain('#');
     });
 
     test('is unchanged without variable folders', () => {
