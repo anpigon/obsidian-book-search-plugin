@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '@settings/settings';
 import { ServiceProvider } from '@src/constants';
 import BookSearchPlugin from '@src/main';
 import languages from '@utils/languages';
+import { NAVER_SHUTDOWN_MESSAGE, isNaverProvider } from '@utils/naver_shutdown';
 import { ButtonComponent, Modal, Notice, Setting, TextComponent } from 'obsidian';
 
 export class BookSearchModal extends Modal {
@@ -32,6 +33,8 @@ export class BookSearchModal extends Modal {
   async searchBook(): Promise<void> {
     if (!this.query) return void new Notice('No query entered.');
     if (this.isBusy) return;
+
+    if (isNaverProvider(this.plugin.settings)) new Notice(NAVER_SHUTDOWN_MESSAGE, 10000);
 
     this.setBusy(true);
     try {

@@ -14,6 +14,7 @@ import {
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
 import { createMetadataInsertions } from '@utils/frontmatter';
+import { NAVER_SHUTDOWN_MESSAGE, isNaverProvider, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
 import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 
@@ -218,6 +219,14 @@ export default class BookSearchPlugin extends Plugin {
 
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    // The Naver book search API has ended: switch users who still had it selected to Google (once).
+    const wasNaver = isNaverProvider(this.settings);
+    if (migrateAwayFromNaver(this.settings)) {
+      await this.saveSettings();
+      if (wasNaver) {
+        this.showNotice(`${NAVER_SHUTDOWN_MESSAGE}\n(Service provider was switched to Google.)`);
+      }
+    }
   }
 
   async saveSettings() {
