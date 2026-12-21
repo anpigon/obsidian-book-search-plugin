@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.8.3](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.2...0.8.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **cover:** save cover images through the vault and fetch them over https ([a3a92fc](https://github.com/anpigon/obsidian-book-search-plugin/commit/a3a92fc8dfef5a1dc977977b38ffe4d689b21c92))
+* **filename:** keep commas in generated file names ([80ebd8f](https://github.com/anpigon/obsidian-book-search-plugin/commit/80ebd8fe49a94801e77fc7e37c0572e401acaf3a))
+* **filename:** truncate generated file names to a safe byte length ([2433c64](https://github.com/anpigon/obsidian-book-search-plugin/commit/2433c64aace2327a3970d82581c68910c0c21cd4))
+* **insert:** add metadata inside an existing frontmatter ([25fa898](https://github.com/anpigon/obsidian-book-search-plugin/commit/25fa898d52497b008052a3eed61175136a67fba3))
+* **modal:** focus the search input when the Search Book modal opens ([3a71a65](https://github.com/anpigon/obsidian-book-search-plugin/commit/3a71a657ae62496b12f6b6019c77e604e756ac81))
+
+
+### Docs
+
+* **readme:** fix cover image lines in the example template ([cd459a3](https://github.com/anpigon/obsidian-book-search-plugin/commit/cd459a3822038e0cc4abbb3126120a90197961a3))
+
 ### [0.8.2](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.1...0.8.2) (2026-12-21)
 
 
