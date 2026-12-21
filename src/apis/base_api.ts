@@ -4,7 +4,6 @@ import { ServiceProvider } from '@src/constants';
 import { requestUrl } from 'obsidian';
 import { GoogleBooksApi } from './google_books_api';
 import { KakaoBooksApi, KAKAO_MISSING_KEY_MESSAGE } from './kakao_books_api';
-import { NaverBooksApi } from './naver_books_api';
 import { OpenLibraryApi } from './open_library_api';
 
 export interface BaseBooksApiImpl {
@@ -31,9 +30,6 @@ export function factoryServiceProvider(settings: BookSearchPluginSettings): Base
   switch (settings.serviceProvider) {
     case ServiceProvider.google:
       return new GoogleBooksApi(settings.localePreference, settings.enableCoverImageEdgeCurl, settings.apiKey);
-    case ServiceProvider.naver:
-      validateNaverSettings(settings);
-      return new NaverBooksApi(settings.naverClientId, settings.naverClientSecret);
     case ServiceProvider.kakao:
       if (!settings.kakaoApiKey) throw new ConfigurationError(KAKAO_MISSING_KEY_MESSAGE);
       return new KakaoBooksApi(settings.kakaoApiKey);
@@ -41,12 +37,6 @@ export function factoryServiceProvider(settings: BookSearchPluginSettings): Base
       return new OpenLibraryApi(settings.localePreference);
     default:
       throw new Error('Unsupported service provider.');
-  }
-}
-
-function validateNaverSettings(settings: BookSearchPluginSettings): void {
-  if (!settings.naverClientId || !settings.naverClientSecret) {
-    throw new ConfigurationError('네이버 개발자센터에서 "Client ID"와 "Client Secret"를 발급받아 설정해주세요.');
   }
 }
 

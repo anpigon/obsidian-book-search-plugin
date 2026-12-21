@@ -2,36 +2,53 @@ import { ServiceProvider } from '@src/constants';
 import { NAVER_SHUTDOWN_MESSAGE, isNaverProvider, migrateAwayFromNaver } from './naver_shutdown';
 
 describe('migrateAwayFromNaver', () => {
-  it('switches a Naver user to Google and records the migration', () => {
-    const settings = { serviceProvider: ServiceProvider.naver, naverShutdownMigrated: false };
+  it("maps a stored 'naver' provider to Google and records the migration", () => {
+    const settings = { serviceProvider: 'naver', naverShutdownMigrated: false };
     expect(migrateAwayFromNaver(settings)).toBe(true);
     expect(settings).toEqual({ serviceProvider: ServiceProvider.google, naverShutdownMigrated: true });
   });
 
-  it('switches a Naver user who already has a Kakao key to Kakao', () => {
-    const settings = { serviceProvider: ServiceProvider.naver, naverShutdownMigrated: false, kakaoApiKey: 'abc' };
+  it("maps 'naver' to Kakao when the user already has a Kakao key", () => {
+    const settings = { serviceProvider: 'naver', naverShutdownMigrated: false, kakaoApiKey: 'abc' };
     expect(migrateAwayFromNaver(settings)).toBe(true);
     expect(settings.serviceProvider).toBe(ServiceProvider.kakao);
   });
 
-  it('keeps Google and Open Library users on their provider', () => {
-    for (const serviceProvider of [ServiceProvider.google, ServiceProvider.openlibrary]) {
+  it("still maps 'naver' when the old migration flag was already set (user re-picked Naver after 0.8.4)", () => {
+    const settings = { serviceProvider: 'naver', naverShutdownMigrated: true };
+    expect(migrateAwayFromNaver(settings)).toBe(true);
+    expect(settings.serviceProvider).toBe(ServiceProvider.google);
+  });
+
+  it('ignores leftover Naver client id/secret values', () => {
+    const settings = {
+      serviceProvider: 'naver',
+      naverShutdownMigrated: false,
+      naverClientId: 'id',
+      naverClientSecret: 'secret',
+    };
+    expect(() => migrateAwayFromNaver(settings)).not.toThrow();
+    expect(settings.serviceProvider).toBe(ServiceProvider.google);
+  });
+
+  it('leaves other providers alone', () => {
+    for (const serviceProvider of [ServiceProvider.google, ServiceProvider.kakao, ServiceProvider.openlibrary]) {
       const settings = { serviceProvider, naverShutdownMigrated: false };
-      expect(migrateAwayFromNaver(settings)).toBe(true);
+      expect(migrateAwayFromNaver(settings)).toBe(false);
       expect(settings.serviceProvider).toBe(serviceProvider);
     }
   });
 
-  it('does nothing once migrated, so choosing Naver again is respected', () => {
-    const settings = { serviceProvider: ServiceProvider.naver, naverShutdownMigrated: true };
+  it('does not map again once the provider was replaced', () => {
+    const settings = { serviceProvider: 'naver', naverShutdownMigrated: false };
+    migrateAwayFromNaver(settings);
     expect(migrateAwayFromNaver(settings)).toBe(false);
-    expect(settings.serviceProvider).toBe(ServiceProvider.naver);
   });
 });
 
 describe('Naver shutdown notice', () => {
-  it('detects the Naver provider', () => {
-    expect(isNaverProvider({ serviceProvider: ServiceProvider.naver })).toBe(true);
+  it('detects the stored Naver provider', () => {
+    expect(isNaverProvider({ serviceProvider: 'naver' })).toBe(true);
     expect(isNaverProvider({ serviceProvider: ServiceProvider.google })).toBe(false);
   });
 

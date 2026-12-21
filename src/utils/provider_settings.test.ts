@@ -7,8 +7,7 @@ describe('providerUsesLocale', () => {
     expect(providerUsesLocale(ServiceProvider.openlibrary)).toBe(true);
   });
 
-  it('is false for Kakao and Naver', () => {
+  it('is false for Kakao', () => {
     expect(providerUsesLocale(ServiceProvider.kakao)).toBe(false);
-    expect(providerUsesLocale(ServiceProvider.naver)).toBe(false);
   });
 });
