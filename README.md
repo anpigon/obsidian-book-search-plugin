@@ -305,10 +305,10 @@ Use the `{{publishYear}}` variable (it also works in the file name format):
 published_at: {{publishYear}}
 ```
 
-or, in an inline script:
+or, in an inline script (`substring(0, 4)` only works when the date starts with the year, e.g. `2009-10-13`):
 
 ```
-published_at: <%= book.publishDate.substring(0, 4) %>
+published_at: <%= (book.publishDate || '').match(/\d{4}/)?.[0] ?? '' %>
 ```
 
 #### When you want to link the book on Goodreads
@@ -321,10 +321,10 @@ goodreads: https://www.goodreads.com/book/isbn/{{isbn10}}
 
 #### When you want to limit the length of the description
 
-Use an inline script with `substring` (here, the first 300 characters):
+Use an inline script with `substring` (here, the first 300 characters). `JSON.stringify` quotes the text so characters such as `:` or line breaks stay valid YAML:
 
 ```
-description: <%= (book.description || '').substring(0, 300) %>
+description: <%= JSON.stringify((book.description || '').substring(0, 300)) %>
 ```
 
 #### When you want to have the publucation date under the format YYYYMMDD and not YYYY-MM-DD

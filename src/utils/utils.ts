@@ -85,7 +85,7 @@ export function replaceVariableSyntax(book: Book, text: string): string {
     return '';
   }
 
-  const entries = Object.entries({ publishYear: getPublishYear(book.publishDate), ...book });
+  const entries = Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) });
 
   return entries
     .reduce((result, [key, val = '']) => {

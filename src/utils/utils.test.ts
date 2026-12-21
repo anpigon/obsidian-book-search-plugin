@@ -156,6 +156,11 @@ describe('publishYear', () => {
     expect(utils.replaceVariableSyntax({ ...book, publishDate: '' }, 'year: {{publishYear}}')).toBe('year:');
   });
 
+  it('is computed from publishDate even if the book already has a publishYear', () => {
+    const withStale = { ...book, publishYear: '1999' } as Book;
+    expect(utils.replaceVariableSyntax(withStale, '{{publishYear}}')).toBe('2009');
+  });
+
   it('can be used in the file name', () => {
     expect(utils.makeFileName(book, '{{title}} ({{publishYear}})')).toBe('Flow (2009).md');
   });
