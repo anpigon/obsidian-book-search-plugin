@@ -13,6 +13,7 @@ import {
   executeInlineScriptsTemplates,
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
+import { createMetadataInsertions } from '@utils/frontmatter';
 import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
 
 export default class BookSearchPlugin extends Plugin {
@@ -152,7 +153,13 @@ export default class BookSearchPlugin extends Plugin {
       }
 
       const renderedContents = await this.getRenderedContents(book);
-      markdownView.editor.replaceRange(renderedContents, { line: 0, ch: 0 });
+      // Add the metadata to the existing frontmatter (if any) instead of creating a second frontmatter block.
+      const { editor } = markdownView;
+      const insertions = createMetadataInsertions(editor.getValue(), renderedContents);
+      // Apply from the bottom up so earlier offsets stay valid.
+      [...insertions]
+        .sort((a, b) => b.offset - a.offset)
+        .forEach(({ offset, text }) => editor.replaceRange(text, editor.offsetToPos(offset)));
     } catch (err) {
       console.warn(err);
       this.showNotice(err);
