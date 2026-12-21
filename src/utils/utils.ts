@@ -101,6 +101,9 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
   return [...folders.map(({ name }) => name), ...subfolders, fileName].filter(isPathSegment).join('/');
 }
 
+// Sanitized values never contain `@`, so parts joined with it cannot be confused with a title such as "A - B".
+const COVER_NAME_SEPARATOR = ' @ ';
+
 // Cover images share one folder, so the folders that tell two notes apart go into the image name.
 export function makeCoverImageName(book: Book, folder: string, fileNameFormat?: string, extension = 'jpg') {
   const { folders, subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
@@ -109,7 +112,7 @@ export function makeCoverImageName(book: Book, folder: string, fileNameFormat?: 
   if (!prefixes.length) return fileName;
 
   const baseName = fileName.slice(0, -(extension.length + 1));
-  return `${truncateFileName([...prefixes, baseName].join(' - '))}.${extension}`;
+  return `${truncateFileName([...prefixes, baseName].join(COVER_NAME_SEPARATOR))}.${extension}`;
 }
 
 export function changeSnakeCase(book: Book) {

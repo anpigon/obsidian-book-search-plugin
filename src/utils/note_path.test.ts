@@ -66,7 +66,15 @@ describe('makeNotePath', () => {
   describe('cover image name', () => {
     test('keeps the folders that tell two notes apart', () => {
       expect(makeCoverImageName(book, 'Books/{{publishYear}}', '{{author}}/{{title}}')).toBe(
-        `1843 - ${AUTHORS} - EitherOr.jpg`,
+        `1843 @ ${AUTHORS} @ EitherOr.jpg`,
+      );
+    });
+
+    test('keeps the boundary between folder and title', () => {
+      const first = { ...book, author: 'Ann', title: 'B - C' };
+      const second = { ...book, author: 'Ann - B', title: 'C' };
+      expect(makeCoverImageName(first, '{{author}}', '{{title}}')).not.toBe(
+        makeCoverImageName(second, '{{author}}', '{{title}}'),
       );
     });
 
