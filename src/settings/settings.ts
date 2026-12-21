@@ -4,6 +4,7 @@ import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import { GoogleBooksApi } from '@apis/google_books_api';
 import { ServiceProvider } from '@src/constants';
 import languages from '@utils/languages';
+import { NAVER_SHUTDOWN_MESSAGE } from '@utils/naver_shutdown';
 import { SettingServiceProviderModal } from '@views/setting_service_provider_modal';
 import BookSearchPlugin from '../main';
 import { FileNameFormatSuggest } from './suggesters/FileNameFormatSuggester';
@@ -36,6 +37,7 @@ export interface BookSearchPluginSettings {
   enableCoverImageEdgeCurl: boolean;
   coverImagePath: string;
   askForLocale: boolean;
+  naverShutdownMigrated: boolean; // true once users of the ended Naver API were switched to Google
 }
 
 export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   enableCoverImageEdgeCurl: true,
   coverImagePath: '',
   askForLocale: true,
+  naverShutdownMigrated: false,
 };
 
 export class BookSearchSettingTab extends PluginSettingTab {
@@ -167,6 +170,8 @@ export class BookSearchSettingTab extends PluginSettingTab {
     let preferredLocaleDropdownSetting: Setting;
     // eslint-disable-next-line prefer-const
     let coverImageEdgeCurlToggleSetting: Setting;
+    // eslint-disable-next-line prefer-const
+    let naverShutdownWarningSetting: Setting | undefined;
     const hideServiceProviderExtraSettingButton = () => {
       serviceProviderExtraSettingButton.addClass('book-search-plugin__hide');
     };
@@ -197,6 +202,10 @@ export class BookSearchSettingTab extends PluginSettingTab {
     const toggleServiceProviderExtraSettings = (
       serviceProvider: ServiceProvider = this.plugin.settings?.serviceProvider,
     ) => {
+      naverShutdownWarningSetting?.settingEl.toggleClass(
+        'book-search-plugin__hide',
+        serviceProvider !== ServiceProvider.naver,
+      );
       if (serviceProvider === ServiceProvider.naver) {
         showServiceProviderExtraSettingButton();
         hideServiceProviderExtraSettingDropdown();
@@ -217,7 +226,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       .setClass('book-search-plugin__settings--service_provider')
       .addDropdown(dropDown => {
         dropDown.addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`);
-        dropDown.addOption(ServiceProvider.naver, `${ServiceProvider.naver} (Korean)`);
+        dropDown.addOption(ServiceProvider.naver, `${ServiceProvider.naver} (Korean, service ended)`);
         dropDown.addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`);
         dropDown.setValue(this.plugin.settings?.serviceProvider ?? ServiceProvider.google);
         dropDown.onChange(async value => {
@@ -234,6 +243,12 @@ export class BookSearchSettingTab extends PluginSettingTab {
           new SettingServiceProviderModal(this.plugin).open();
         });
       });
+
+    naverShutdownWarningSetting = new Setting(containerEl)
+      .setName('⚠️ Naver Book Search API ended')
+      .setDesc(NAVER_SHUTDOWN_MESSAGE)
+      .setClass('book-search-plugin__settings--naver_shutdown');
+    toggleServiceProviderExtraSettings();
 
     preferredLocaleDropdownSetting = new Setting(containerEl)
       .setName('Preferred locale')
