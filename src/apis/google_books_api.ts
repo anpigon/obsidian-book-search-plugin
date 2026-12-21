@@ -1,8 +1,12 @@
 import { ApiRequestError, apiGet, BaseBooksApiImpl } from '@apis/base_api';
 import { Book } from '@models/book.model';
+import { upgradeToHttps } from '@utils/cover_image';
+import { requestUrl } from 'obsidian';
 import { GoogleBooksResponse, VolumeInfo } from './models/google_books_response';
 
 const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
+// Google's search results only carry the zoom=1 thumbnail (~128 px wide). zoom=3 is ~575 px wide.
+const HIGH_RES_COVER_ZOOM = 3;
 
 // Explains what a failed Google Books request usually means and what to do about it.
 export function describeGoogleBooksError(status: number, hasApiKey: boolean): string {
@@ -168,7 +172,28 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
     return enabled ? url : url.replace('&edge=curl', '');
   }
 
+  // Replaces the small search-result thumbnail of the selected book with a higher-resolution cover.
+  // Google answers a missing or unavailable large cover with a PNG placeholder ("image not available"),
+  // whereas real covers are JPEGs, so anything else keeps the original thumbnail.
+  async getBookDetails(book: Book): Promise<Book> {
+    const original = book.coverUrl;
+    if (!original || !/[?&]zoom=\d/.test(original)) return book;
+    const large = GoogleBooksApi.convertGoogleBookImageURLSize(original, HIGH_RES_COVER_ZOOM);
+    if (large === original) return book;
+    try {
+      const response = await requestUrl({ url: upgradeToHttps(large), method: 'GET', throw: false });
+      const contentType = String(response.headers?.['content-type'] ?? '').toLowerCase();
+      if (response.status === 200 && contentType.startsWith('image/jpeg')) {
+        // Saving prefers coverLargeUrl over coverSmallUrl, so set both.
+        return { ...book, coverUrl: large, coverLargeUrl: large };
+      }
+    } catch (error) {
+      console.warn('High-resolution cover check failed, keeping the thumbnail.', error);
+    }
+    return book;
+  }
+
   static convertGoogleBookImageURLSize(url: string, zoom: number) {
-    return url.replace(/(&zoom)=\d/, `$1=${zoom}`);
+    return url.replace(/([?&]zoom)=\d+/, `$1=${zoom}`);
   }
 }
