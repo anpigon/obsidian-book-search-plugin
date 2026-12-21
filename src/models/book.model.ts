@@ -7,6 +7,8 @@ export interface Book {
   subtitle?: string;
   author: string; // 저자
   authors: string[];
+  translator?: string; // 번역자
+  translators?: string[];
   category?: string; // 카테고리
   categories?: string[];
   publisher?: string; // 출판사

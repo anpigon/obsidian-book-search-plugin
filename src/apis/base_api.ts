@@ -3,6 +3,7 @@ import { BookSearchPluginSettings } from '@settings/settings';
 import { ServiceProvider } from '@src/constants';
 import { requestUrl } from 'obsidian';
 import { GoogleBooksApi } from './google_books_api';
+import { KakaoBooksApi, KAKAO_MISSING_KEY_MESSAGE } from './kakao_books_api';
 import { NaverBooksApi } from './naver_books_api';
 import { OpenLibraryApi } from './open_library_api';
 
@@ -33,6 +34,9 @@ export function factoryServiceProvider(settings: BookSearchPluginSettings): Base
     case ServiceProvider.naver:
       validateNaverSettings(settings);
       return new NaverBooksApi(settings.naverClientId, settings.naverClientSecret);
+    case ServiceProvider.kakao:
+      if (!settings.kakaoApiKey) throw new ConfigurationError(KAKAO_MISSING_KEY_MESSAGE);
+      return new KakaoBooksApi(settings.kakaoApiKey);
     case ServiceProvider.openlibrary:
       return new OpenLibraryApi(settings.localePreference);
     default:

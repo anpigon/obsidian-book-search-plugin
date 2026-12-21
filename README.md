@@ -124,8 +124,21 @@ You can set the template file location. There is an example template at the bott
 
 ### Service Provider
 
-You can set up the services that you use to search for books. Google, Naver(네이버) and Open Library are available now.
-To use Naver Book Search, clientId and clientSecret are required. I will explain how to get clientId and clientSecret from Naver on my blog.
+You can set up the services that you use to search for books. Google, Kakao(카카오) and Open Library are available now.
+
+> **Naver(네이버) book search has ended.** Naver shut down its book search API on 2026-07-31, so it can no longer be selected. Choose Kakao, Google or Open Library instead.
+
+#### Kakao (Korean books)
+
+Kakao book search needs your own REST API key. It is free (the Daum search API allows 30,000 book searches per day per app).
+
+1. Sign in to [Kakao Developers](https://developers.kakao.com) and create an app (**My Application > Add application**).
+2. Open the app's **App keys** page and copy the **REST API key** (not the JavaScript, Native app or Admin key).
+3. In Obsidian, open the plugin settings, set **Service Provider** to `kakao`, paste the key under **Kakao API Settings > Kakao REST API Key** and press **Save Key**.
+4. Press **API Check** to send a real request and confirm the key works.
+
+Do not share your REST API key with anyone and do not post it publicly (for example in an issue or a screenshot). The key is stored in the plugin's `data.json` inside your vault, so exclude it from public sync or backups if you share your vault.
+
 Open Library requires no API key. It uses the preferred locale to pick the best matching edition of each book.
 
 ### Cover Image Edge Curl
@@ -225,6 +238,8 @@ Please find here a definition of the possible variables to be used in your templ
 | subtitle        | The subtitle of the book; may be absent.                                                                                                           |
 | author          | A comma-separated string containing the names of the book's authors, indicating that multiple authors can be represented within a single string.   |
 | authors         | An array of strings, each element representing the name of one of the book's authors, indicating that multiple authors can be listed individually. |
+| translator      | A comma-separated string of the book's translators; may be empty. Provided by Kakao.
+| translators     | An array of the book's translators; may be empty. Provided by Kakao.
 | category        | A comma-separated string indicating the book's category or categories, allowing representation of multiple categories within a single string.      |
 | categories      | An array of strings, each representing a different category that the book belongs to, indicating that a book can fall into multiple categories.    |
 | description     | Book description.                                                                                                                                  |
