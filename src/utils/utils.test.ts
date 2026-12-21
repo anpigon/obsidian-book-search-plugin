@@ -42,20 +42,6 @@ describe('util.js', () => {
     expect(utils.makeFileName(book, '{{author}}-{{title}}')).toBe('칼 세이건-코스모스.md');
   });
 
-  it('makeFileName truncates very long names to the byte limit', () => {
-    const longBook = { ...book, author: Array.from({ length: 40 }, (_, i) => `작가${i}`).join(', ') };
-    const fileName = utils.makeFileName(longBook, '{{title}} - {{author}}');
-    expect(fileName.endsWith('.md')).toBe(true);
-    expect(Buffer.byteLength(fileName, 'utf8')).toBeLessThanOrEqual(utils.MAX_FILE_NAME_BYTES + '.md'.length);
-    expect(fileName.startsWith('코스모스 - 작가0')).toBe(true);
-  });
-
-  it('truncateFileName does not split multi-byte characters', () => {
-    expect(utils.truncateFileName('가나다라', 7)).toBe('가나');
-    expect(utils.truncateFileName('a😀b', 4)).toBe('a');
-    expect(utils.truncateFileName('short')).toBe('short');
-  });
-
   it('makeFileName 5', () => {
     const newBook = {
       ...book,
@@ -115,5 +101,26 @@ describe('toStringFrontMatter', () => {
     expect(utils.needsQuoting('line1\r\nline2')).toBe(true);
     expect(utils.needsQuoting('-')).toBe(true);
     expect(utils.needsQuoting('?')).toBe(true);
+  });
+});
+
+describe('file name length', () => {
+  const book = {
+    title: '코스모스',
+    author: '칼 세이건',
+  } as Book;
+
+  it('makeFileName truncates very long names to the byte limit', () => {
+    const longBook = { ...book, author: Array.from({ length: 40 }, (_, i) => `작가${i}`).join(', ') };
+    const fileName = utils.makeFileName(longBook, '{{title}} - {{author}}');
+    expect(fileName.endsWith('.md')).toBe(true);
+    expect(Buffer.byteLength(fileName, 'utf8')).toBeLessThanOrEqual(utils.MAX_FILE_NAME_BYTES + '.md'.length);
+    expect(fileName.startsWith('코스모스 - 작가0')).toBe(true);
+  });
+
+  it('truncateFileName does not split multi-byte characters', () => {
+    expect(utils.truncateFileName('가나다라', 7)).toBe('가나');
+    expect(utils.truncateFileName('a😀b', 4)).toBe('a');
+    expect(utils.truncateFileName('short')).toBe('short');
   });
 });
