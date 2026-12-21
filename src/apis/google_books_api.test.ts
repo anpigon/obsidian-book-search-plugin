@@ -121,3 +121,23 @@ describe('Book creation', () => {
     expect(book.coverSmallUrl).not.toContain('&edge=curl');
   });
 });
+
+describe('Book creation with missing optional fields (#101)', () => {
+  const api = new GoogleBooksApi('default', true);
+  const book = api.createBookItem({ title: 'Untitled' } as VolumeInfo);
+
+  it('keeps array defaults instead of undefined', () => {
+    expect(book.authors).toEqual([]);
+    expect(book.categories).toEqual([]);
+  });
+
+  it('keeps string defaults instead of undefined', () => {
+    expect(book.author).toBe('');
+    expect(book.category).toBe('');
+    expect(book.subtitle).toBe('');
+    expect(book.publisher).toBe('');
+    expect(book.description).toBe('');
+    expect(book.link).toBe('');
+    expect(book.previewLink).toBe('');
+  });
+});

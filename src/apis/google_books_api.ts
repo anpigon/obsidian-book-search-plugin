@@ -90,10 +90,16 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
       description: '',
       link: '',
       previewLink: '',
-      ...this.extractBasicBookInfo(item),
+      ...this.omitUndefined(this.extractBasicBookInfo(item)),
       ...this.extractISBNs(item.industryIdentifiers),
     };
     return book;
+  }
+
+  // A spread of `{ key: undefined }` overwrites the default with undefined, so
+  // drop missing fields to keep defaults like `authors: []` and `categories: []`.
+  private omitUndefined<T extends object>(obj: T): Partial<T> {
+    return Object.fromEntries(Object.entries(obj).filter(([, value]) => value !== undefined)) as Partial<T>;
   }
 
   public formatList(list?: string[]): string {
