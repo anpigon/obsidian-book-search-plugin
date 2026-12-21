@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.8.4](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.3...0.8.4) (2026-12-21)
+
+
+### Features
+
+* **naver:** warn that the Naver book search API has ended and switch users to Google ([bac5ab1](https://github.com/anpigon/obsidian-book-search-plugin/commit/bac5ab11964c31386e102371efb6399672db5a9e))
+
 ### [0.8.3](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.8.2...0.8.3) (2026-12-21)
 
 
