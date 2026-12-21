@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+reviews:
+  auto_review:
+    enabled: true
+    drafts: true
+    auto_pause_after_reviewed_commits: 1
