@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.11.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.10.0...0.11.0) (2026-12-21)
+
+
+### Features
+
+* **google:** use a higher-resolution cover for the selected book ([635dce9](https://github.com/anpigon/obsidian-book-search-plugin/commit/635dce961d504187b4d3cfdf773cb4a0401e2f42)), closes [#48](https://github.com/anpigon/obsidian-book-search-plugin/issues/48)
+* **template:** add {{publishYear}} and document Goodreads link and description length ([68948e9](https://github.com/anpigon/obsidian-book-search-plugin/commit/68948e96f13d2c5b7e0d89623ef14fe26d43e9be)), closes [#66](https://github.com/anpigon/obsidian-book-search-plugin/issues/66) [#80](https://github.com/anpigon/obsidian-book-search-plugin/issues/80) [#98](https://github.com/anpigon/obsidian-book-search-plugin/issues/98)
+
+
+### Bug Fixes
+
+* **google:** also set coverLargeUrl so saved covers use the larger image ([10b2588](https://github.com/anpigon/obsidian-book-search-plugin/commit/10b2588c94925b27097e7e3b43641a25a116167c))
+* **template:** let the computed publishYear win and make README examples robust ([d245a4a](https://github.com/anpigon/obsidian-book-search-plugin/commit/d245a4a790d83986e547ccc2a7f7e40d2dd603eb))
+
 ## [0.10.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.9.0...0.10.0) (2026-12-21)
 
 
