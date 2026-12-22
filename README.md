@@ -132,7 +132,7 @@ The name can also use the template variables, such as `Authors/{{author}}`. By d
 
 Set the folder location where the new file is created. Otherwise, a new file is created in the Obsidian Root folder.
 
-You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values, and a folder name that ends up empty is skipped. If cover images are saved, a short code is added to the image file name when the folder setting has variables, the file name format creates subfolders, or the file name format has no `{{title}}`, so that different books do not share a cover.
+You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values (in file names and in folder names made from variables, `[` and `]` become `(` and `)`), and a folder name that ends up empty is skipped. If cover images are saved, a short code is added to the image file name when the folder setting has variables, the file name format creates subfolders, or the file name format has no `{{title}}`, so that different books do not share a cover.
 
 ### New file name
 

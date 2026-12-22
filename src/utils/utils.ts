@@ -8,7 +8,7 @@ export const NUMBER_REGEX = /^-?[0-9]*$/;
 export const DATE_REGEX = /{{DATE(\+-?[0-9]+)?}}/;
 export const DATE_REGEX_FORMATTED = /{{DATE:([^}\n\r+]*)(\+-?[0-9]+)?}}/;
 
-// `[ ] # ^ |` would break a `[[wikilink]]` to the file, so none of them may stay in a file name.
+// For `[[wikilinks]]`: `#`, `|` and a name ending in `]` break the link. `[ ] ^` go too, as Obsidian advises against them.
 export function replaceIllegalFileNameCharactersInString(text: string) {
   return text
     .replace(/\[/g, '(')
