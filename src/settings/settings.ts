@@ -29,6 +29,7 @@ export interface BookSearchPluginSettings {
   templateFile: string;
   appendNotePath: string; // the note that "Append book to note" writes to
   appendTemplateFile: string; // template for the appended text, a list line when empty
+  categoryList: string; // the user's own categories, one per line
   serviceProvider: ServiceProvider;
   kakaoApiKey: string; // Kakao REST API key
   localePreference: string;
@@ -53,6 +54,7 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   templateFile: '',
   appendNotePath: '',
   appendTemplateFile: '',
+  categoryList: '',
   serviceProvider: ServiceProvider.openlibrary,
   kakaoApiKey: '',
   localePreference: 'default',
@@ -158,6 +160,24 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
   }
 
+  private createCategorySetting(containerEl: HTMLElement) {
+    new Setting(containerEl)
+      .setName('Your categories')
+      .setDesc(
+        'One category per line. When set, you choose one of them for each book, and it replaces the categories from the service. Leave empty to turn this off.',
+      )
+      .addTextArea(textArea => {
+        textArea.inputEl.rows = 6;
+        textArea
+          .setPlaceholder('Leadership\nStrategy')
+          .setValue(this.plugin.settings.categoryList)
+          .onChange(value => {
+            this.plugin.settings.categoryList = value;
+            this.plugin.saveSettings();
+          });
+      });
+  }
+
   private createAppendSettings(containerEl: HTMLElement) {
     this.createHeader('Append to note', containerEl);
     new Setting(containerEl)
@@ -205,6 +225,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
     this.createGeneralSettings(containerEl);
     this.createTemplateFileSetting(containerEl);
+    this.createCategorySetting(containerEl);
     this.createAppendSettings(containerEl);
 
     // Service Provider
