@@ -65,7 +65,7 @@ export function executeInlineScriptsTemplates(book: Book, text: string) {
         ].join(';'),
       )(book);
       // The output can carry book data, and Templater reads the note afterwards.
-      pieces.push({ text: String(outputs ?? '').replace(/<%/g, '< %'), untrusted: true });
+      pieces.push({ text: String(outputs).replace(/<%/g, '< %'), untrusted: true });
     } catch (err) {
       console.warn(err);
       pieces.push({ text: matched });

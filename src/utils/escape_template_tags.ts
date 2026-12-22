@@ -21,7 +21,11 @@ export function joinPieces(pieces: Piece[]): string {
   let result = '';
   let lastUntrusted = false;
   for (const { text, untrusted = false } of pieces) {
-    if (!text) continue;
+    // An empty value still separates its neighbours: `<{{empty}}%` must not become `<%`.
+    if (!text) {
+      lastUntrusted ||= untrusted;
+      continue;
+    }
     if ((untrusted || lastUntrusted) && result.endsWith('<') && text.startsWith('%')) result += ' ';
     result += text;
     lastUntrusted = untrusted;

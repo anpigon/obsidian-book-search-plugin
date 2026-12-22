@@ -74,14 +74,32 @@ describe('replaceVariableSyntax with untrusted values', () => {
     ['{{title}}{{subtitle}}{{author}}', '<', '%'],
     ['<{{unknown}}%{{title}}', 'x', ''],
     ['{{title}}', '<{{unknown}}%* x', ''],
+    ['<{{unknown}}%{{title}}', '* x %>', ''],
+    ['<{{subtitle}}{{unknown}}{{subtitle}}%{{title}}', '* x %>', ''],
   ])('does not let %s form a tag from %j and %j', (template, title, author) => {
-    const rendered = replaceVariableSyntax(book({ title, author }), template);
-    if (!template.includes('{{unknown}}%')) expect(rendered).not.toContain('<%');
-    else expect(rendered).not.toContain('<%*');
+    expect(replaceVariableSyntax(book({ title, author }), template)).not.toContain('<%');
+  });
+});
+
+describe('names', () => {
+  it('are built from the values as they are', () => {
+    expect(replaceVariableSyntax(book({ title: 'A<%B' }), '{{title}}', { forNote: false })).toBe('A<%B');
   });
 });
 
 describe('executeInlineScriptsTemplates with untrusted values', () => {
+  it('gives scripts the original values', () => {
+    const data = book({ title: '<%' });
+    const rendered = replaceVariableSyntax(data, '<%=book.title.length%> <%="{{title}}".length%>');
+    expect(executeInlineScriptsTemplates(data, rendered)).toBe('2 2');
+  });
+
+  it('does not let an empty output join a tag', () => {
+    const data = book({ title: '* x %>', subtitle: '' });
+    const rendered = replaceVariableSyntax(data, '<<%=book.subtitle%>%{{title}}');
+    expect(executeInlineScriptsTemplates(data, rendered)).not.toContain('<%');
+  });
+
   it('does not return a tag from the book data', () => {
     const data = book({ description: '<%* x %>', title: 'a<', subtitle: '%b' });
     const rendered = executeInlineScriptsTemplates(data, '<%=book.description%> <%=book.title%><%=book.subtitle%>');
