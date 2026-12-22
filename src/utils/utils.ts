@@ -1,5 +1,5 @@
 import { Book, FrontMatter } from '@models/book.model';
-import { DefaultFrontmatterKeyType } from '@settings/settings';
+import { BookSearchPluginSettings, DefaultFrontmatterKeyType } from '@settings/settings';
 import { makeCiteKey } from '@utils/citekey';
 import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
@@ -40,6 +40,18 @@ export function truncateFileName(name: string, maxBytes = MAX_FILE_NAME_BYTES) {
   return result.trim();
 }
 
+// `[[A [2판]]]` does not link to `A [2판].md`, so a closing bracket pair at the end of a note name becomes
+// parentheses. A `]` without a `[` is dropped. Single brackets elsewhere link fine and are kept.
+function replaceTrailingBracket(name: string): string {
+  if (!name.endsWith(']')) return name;
+  let depth = 0;
+  for (let i = name.length - 1; i >= 0; i--) {
+    if (name[i] === ']') depth++;
+    else if (name[i] === '[' && --depth === 0) return `${name.slice(0, i)}(${name.slice(i + 1, -1)})`;
+  }
+  return replaceTrailingBracket(name.slice(0, -1).trim());
+}
+
 export function makeFileName(book: Book, fileNameFormat?: string, extension = 'md') {
   let result;
   if (fileNameFormat) {
@@ -47,7 +59,9 @@ export function makeFileName(book: Book, fileNameFormat?: string, extension = 'm
   } else {
     result = !book.author ? book.title : `${book.title} - ${book.author}`;
   }
-  return truncateFileName(replaceIllegalFileNameCharactersInString(result)) + `.${extension}`;
+  const name = truncateFileName(replaceIllegalFileNameCharactersInString(result));
+  // Only notes are linked without their extension.
+  return `${extension === 'md' ? replaceTrailingBracket(name) : name}.${extension}`;
 }
 
 // `/` and `\` separate folders, except inside a `{{...}}` variable (e.g. `{{DATE:YYYY/MM}}`).
@@ -102,6 +116,41 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
   const fileName = makeNameOrDefault(book, nameFormat, extension);
 
   return [...folders, ...subfolders, fileName].filter(isPathSegment).join('/');
+}
+
+// The name, without folders or `.md`, of the note created for this book. It is what `{{noteName}}` renders to.
+export function makeNoteName(book: Book, fileNameFormat?: string): string {
+  const path = makeNotePath(book, '', fileNameFormat);
+  return path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+}
+
+// `makeNoteName` for a book as it came from the search. Without a template file, creating a note first merges the
+// front matter setting into the book, so the file name can use the merged values.
+export function makeLinkedNoteName(
+  book: Book,
+  settings: Pick<
+    BookSearchPluginSettings,
+    'templateFile' | 'useDefaultFrontmatter' | 'defaultFrontmatterKeyType' | 'frontmatter' | 'fileNameFormat'
+  >,
+): string {
+  const { templateFile, useDefaultFrontmatter, defaultFrontmatterKeyType, frontmatter, fileNameFormat } = settings;
+  const named = { ...book };
+  if (!templateFile && useDefaultFrontmatter) {
+    const rendered = replaceVariableSyntax(book, frontmatter, { forNote: false });
+    applyDefaultFrontMatter(named, rendered, defaultFrontmatterKeyType);
+  }
+  return makeNoteName(named, fileNameFormat);
+}
+
+// The vault path of the note that books are appended to, or '' when the setting names no note. Date variables
+// are filled in first, so `{{DATE:YYYY/MM}}` creates folders. Literal names are kept as typed, so that an
+// existing note is found, and only what the book variables render is sanitized.
+export function makeAppendNotePath(book: Book, setting: string): string {
+  const segments = splitPath(replaceDateInString(setting.trim().replace(/\.md$/i, ''))).filter(isPathSegment);
+  const rendered = segments.map(segment => renderFolderSegment(book, segment));
+  // Without a name of its own the note must not take the name of its folder.
+  if (!isPathSegment(rendered[rendered.length - 1] ?? '')) return '';
+  return `${rendered.filter(isPathSegment).join('/')}.md`;
 }
 
 // FNV-1a: a short, stable tag for a note path.
@@ -165,14 +214,19 @@ export function getPublishYear(publishDate?: string): string {
 // Replaces `{{key}}` with the book value in one pass, so text inside a value is never expanded again. Values are
 // escaped where the template puts them in a `<% %>` script block. Unknown variables are removed.
 // File and folder names pass `forNote: false`: they are sanitized afterwards and never run.
-export function replaceVariableSyntax(book: Book, text: string, { forNote = true } = {}): string {
+// `noteName` is given for note contents only. File names are rendered without it, so a format cannot refer to itself.
+export function replaceVariableSyntax(
+  book: Book,
+  text: string,
+  { forNote = true, noteName }: { forNote?: boolean; noteName?: string } = {},
+): string {
   if (!text?.trim()) {
     return '';
   }
 
   const values = new Map<string, string>();
   const publishYear = getPublishYear(book.publishDate);
-  const computed = { publishYear, citekey: makeCiteKey(book, publishYear) };
+  const computed = { publishYear, citekey: makeCiteKey(book, publishYear), noteName };
   for (const [key, val = ''] of Object.entries({ ...book, ...computed })) {
     if (!values.has(key.toLowerCase())) values.set(key.toLowerCase(), String(val));
   }

@@ -111,6 +111,19 @@ Run the command "Insert book at cursor" while editing a note, for example a read
 
 <br>
 
+### Append books to one note
+
+Set **Note to append to** in the settings, then run the command **Append book to note**. The book is added on a new line at the end of that note, and existing text is not changed. The note and its folders are created if they do not exist.
+
+- One list for all books: `Antilibrary`
+- The daily note: `Daily/{{DATE:YYYY-MM-DD}}`, with the folder and date format of your daily notes. A daily note created this way does not get the daily note template.
+
+The name can also use the template variables, such as `Authors/{{author}}`. By default the added line is `- [[{{noteName}}]]`, a link to the book note: `{{noteName}}` is the file name the plugin gives that note with your current file name format. A `[[{{title}}]]` link breaks when the file name format differs from the title. To change it, choose an **Append template file**. Its frontmatter is left out, so for a Dataview table use inline fields, for example:
+
+```
+- [[{{noteName}}]] by {{author}} [status:: unread] [year:: {{publishYear}}]
+```
+
 ## How to use settings
 
 <img width="700"  src="https://user-images.githubusercontent.com/3969643/184919550-68eff0e4-2b02-41bb-8f17-30a5354359a3.png">
@@ -120,6 +133,8 @@ Run the command "Insert book at cursor" while editing a note, for example a read
 Set the folder location where the new file is created. Otherwise, a new file is created in the Obsidian Root folder.
 
 You can use the same variables as in the file name, for example `Books/{{author}}/{{title}}`. Missing folders are created. Characters that are not allowed in file names are removed from the variable values, and a folder name that ends up empty is skipped. If cover images are saved, a short code is added to the image file name when the folder setting has variables, the file name format creates subfolders, or the file name format has no `{{title}}`, so that different books do not share a cover.
+
+A note name that ends in `]` would break `[[links]]` to it, so that last pair of brackets becomes parentheses: `A [2nd ed]` is saved as `A (2nd ed)`.
 
 ### New file name
 
@@ -273,6 +288,7 @@ Please find here a definition of the possible variables to be used in your templ
 | rating          | Average rating given by the service, from Google Books or Open Library. It is not your own rating.                                                 |
 | asin            | Amazon ID of the edition. Provided by Open Library, which has it for only a small share of editions.                                               |
 | citekey         | Short citation key from the first author, year and title, such as `smith2020deep`. Usable in the file name.                                        |
+| noteName        | File name of the book note with the current file name format, without folders or `.md`. Use it in links, such as `[[{{noteName}}]]`.               |
 | firstPublishYear | Year the work was first published, while `publishYear` is that of this edition. Provided by Open Library.                                           |
 | dewey            | Dewey Decimal number, such as `813.54`, of the edition, or of the work when its editions agree. Provided by Open Library, often empty. Its `.` is removed in file and folder names.                           |
 

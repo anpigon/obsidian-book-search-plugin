@@ -18,11 +18,14 @@ import {
   parseWithTemplater,
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
+import { DEFAULT_APPEND_TEMPLATE, appendToNote, getOrCreateNote } from '@utils/append_note';
 import { createCursorInsertion, createMetadataInsertions, stripFrontmatter } from '@utils/frontmatter';
 import { takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
+  makeLinkedNoteName,
+  makeAppendNotePath,
   makeCoverImageName,
   makeNotePath,
   applyDefaultFrontMatter,
@@ -60,6 +63,12 @@ export default class BookSearchPlugin extends Plugin {
       id: 'insert-book-at-cursor',
       name: 'Insert book at cursor',
       editorCallback: (editor, view) => this.insertBookAtCursor(editor, view),
+    });
+
+    this.addCommand({
+      id: 'append-book-to-note',
+      name: 'Append book to note',
+      callback: () => this.appendBookToNote(),
     });
 
     // This adds a settings tab so the user can configure various aspects of the plugin
@@ -115,33 +124,45 @@ export default class BookSearchPlugin extends Plugin {
     return (await serviceProvider.getBookDetails?.(selectedBook)) ?? selectedBook;
   }
 
-  async getRenderedContents(book: Book) {
+  private async saveCoverImage(book: Book) {
+    const { enableCoverImageSave, coverImagePath } = this.settings;
+    if (!enableCoverImageSave) return;
+    const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
+    if (!coverImageUrl) return;
+    const imageName = makeCoverImageName(book, this.settings.folder, this.settings.fileNameFormat);
+    book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
+  }
+
+  // `source` is the book without escaped template tags, so that `{{noteName}}` matches the real file name.
+  private renderVariables(book: Book, text: string, source: Book, forNote = true) {
+    const named = { ...source, localCoverImage: book.localCoverImage };
+    const noteName = makeLinkedNoteName(named, this.settings);
+    return replaceVariableSyntax(book, text, { forNote, noteName });
+  }
+
+  private renderTemplate(book: Book, templateContents: string, source = book) {
+    const replacedVariable = this.renderVariables(book, applyTemplateTransformations(templateContents), source);
+    return executeInlineScriptsTemplates(book, replacedVariable);
+  }
+
+  // `source` is copied by default, because the front matter is merged into `book` below.
+  async getRenderedContents(book: Book, source: Book = { ...book }) {
     const {
       templateFile,
       useDefaultFrontmatter,
       defaultFrontmatterKeyType,
-      enableCoverImageSave,
-      coverImagePath,
       frontmatter, // @deprecated
       content, // @deprecated
     } = this.settings;
 
     let contentBody = '';
 
-    if (enableCoverImageSave) {
-      const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
-      if (coverImageUrl) {
-        const imageName = makeCoverImageName(book, this.settings.folder, this.settings.fileNameFormat);
-        book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
-      }
-    }
+    await this.saveCoverImage(book);
 
     if (templateFile) {
-      const templateContents = await getTemplateContents(this.app, templateFile);
-      const replacedVariable = replaceVariableSyntax(book, applyTemplateTransformations(templateContents));
-      contentBody += executeInlineScriptsTemplates(book, replacedVariable);
+      contentBody += this.renderTemplate(book, await getTemplateContents(this.app, templateFile), source);
     } else {
-      let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
+      let replacedVariableFrontmatter = this.renderVariables(book, frontmatter, source); // @deprecated
       if (useDefaultFrontmatter) {
         // Book data goes into the note without a template here, so merge an escaped copy. The user's own
         // front matter is left as written.
@@ -153,12 +174,12 @@ export default class BookSearchPlugin extends Plugin {
         // Merge into the book too, without escaping: file names can use the merged values.
         applyDefaultFrontMatter(
           book,
-          replaceVariableSyntax(book, frontmatter, { forNote: false }),
+          this.renderVariables(book, frontmatter, source, false),
           defaultFrontmatterKeyType,
         );
         replacedVariableFrontmatter = toStringFrontMatter(merged);
       }
-      const replacedVariableContent = replaceVariableSyntax(book, content);
+      const replacedVariableContent = this.renderVariables(book, content, source);
       contentBody += replacedVariableFrontmatter
         ? `---\n${replacedVariableFrontmatter}\n---\n${replacedVariableContent}`
         : replacedVariableContent;
@@ -225,6 +246,19 @@ export default class BookSearchPlugin extends Plugin {
     }
   }
 
+  // Runs the Templater commands of a template body that goes into an existing note.
+  private async runTemplaterOnBody(templatePath: string, file: TFile, body: string, hadFrontmatter: boolean) {
+    try {
+      const parsed = await parseWithTemplater(this.app, templatePath, file, body);
+      // A script above the frontmatter hides it until Templater has run.
+      return hadFrontmatter ? parsed : stripFrontmatter(parsed);
+    } catch (err) {
+      console.warn(err);
+      this.showNotice(`Templater could not process the template: ${err}`);
+      return body;
+    }
+  }
+
   async insertBookAtCursor(editor: Editor, view: MarkdownView | MarkdownFileInfo): Promise<void> {
     try {
       const { file } = view;
@@ -234,9 +268,10 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const book = escapeTemplateTags(await this.searchBookMetadata());
+      const found = await this.searchBookMetadata();
+      const book = escapeTemplateTags(found);
       const { templateFile } = this.settings;
-      const renderedContents = await this.getRenderedContents(book);
+      const renderedContents = await this.getRenderedContents(book, found);
       // Only the body goes into the note, so Templater does not see the frontmatter either.
       let body = stripFrontmatter(renderedContents);
       const hadFrontmatter = body !== renderedContents;
@@ -249,14 +284,7 @@ export default class BookSearchPlugin extends Plugin {
       if (!body.trim()) return this.showNotice(noBodyMessage);
 
       if (body.includes('<%')) {
-        try {
-          body = await parseWithTemplater(this.app, templateFile, file, body);
-          // A script above the frontmatter hides it until Templater has run.
-          if (!hadFrontmatter) body = stripFrontmatter(body);
-        } catch (err) {
-          console.warn(err);
-          this.showNotice(`Templater could not process the template: ${err}`);
-        }
+        body = await this.runTemplaterOnBody(templateFile, file, body, hadFrontmatter);
         if (noteChanged()) return this.showNotice(noteChangedMessage);
       }
 
@@ -274,6 +302,56 @@ export default class BookSearchPlugin extends Plugin {
       editor.setSelection(editor.offsetToPos(insertion.from), editor.offsetToPos(insertion.to));
       editor.replaceSelection(text);
       if (offset !== null) editor.setCursor(editor.offsetToPos(insertion.from + offset));
+    } catch (err) {
+      console.warn(err);
+      this.showNotice(err);
+    }
+  }
+
+  async appendBookToNote(): Promise<void> {
+    try {
+      const { appendNotePath, appendTemplateFile } = this.settings;
+      if (!appendNotePath.trim()) {
+        this.showNotice('Set the note to append to in the Book Search settings first.');
+        return;
+      }
+      const template = appendTemplateFile
+        ? await getTemplateContents(this.app, appendTemplateFile)
+        : DEFAULT_APPEND_TEMPLATE;
+      if (!template.trim()) {
+        this.showNotice(`The append template "${appendTemplateFile}" is missing or empty.`);
+        return;
+      }
+
+      const found = await this.searchBookMetadata();
+      const book = escapeTemplateTags(found);
+      // Only a template that shows the saved cover needs the download.
+      if (/localCoverImage/i.test(template)) await this.saveCoverImage(book);
+      // From the unescaped book, as for a new note, so that `<%` in a value does not change the path.
+      const named = { ...found, localCoverImage: book.localCoverImage };
+      const path = normalizePath(makeAppendNotePath(named, appendNotePath) || '/');
+      if (path === '/') {
+        this.showNotice('The note to append to has no name for this book. Check the setting.');
+        return;
+      }
+
+      const rendered = this.renderTemplate(book, template, found);
+      let body = stripFrontmatter(rendered);
+      const emptyMessage = 'Nothing to append: the template has no text below the frontmatter.';
+      // Templater can rename the note, so the text is added to the note it ran on.
+      let templated: TFile | undefined;
+      if (body.trim() && body.includes('<%')) {
+        templated = await getOrCreateNote(this.app, path);
+        body = await this.runTemplaterOnBody(appendTemplateFile, templated, body, body !== rendered);
+      }
+      // There is no cursor to move to.
+      for (let marker = takeCursorMarker(body); marker.offset !== null; marker = takeCursorMarker(body)) {
+        body = marker.text;
+      }
+      if (!body.trim()) return this.showNotice(emptyMessage);
+
+      const file = await appendToNote(this.app, templated ?? path, body.replace(/(\r?\n)+$/, ''));
+      this.showNotice(`Added to ${file.path}`);
     } catch (err) {
       console.warn(err);
       this.showNotice(err);

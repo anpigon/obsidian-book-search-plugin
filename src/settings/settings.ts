@@ -1,3 +1,4 @@
+import { DEFAULT_APPEND_TEMPLATE } from '@utils/append_note';
 import { replaceDateInString } from '@utils/utils';
 import { App, Notice, PluginSettingTab, Setting, TextComponent } from 'obsidian';
 
@@ -26,6 +27,8 @@ export interface BookSearchPluginSettings {
   useDefaultFrontmatter: boolean;
   defaultFrontmatterKeyType: DefaultFrontmatterKeyType;
   templateFile: string;
+  appendNotePath: string; // the note that "Append book to note" writes to
+  appendTemplateFile: string; // template for the appended text, a list line when empty
   serviceProvider: ServiceProvider;
   kakaoApiKey: string; // Kakao REST API key
   localePreference: string;
@@ -48,6 +51,8 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   useDefaultFrontmatter: true,
   defaultFrontmatterKeyType: DefaultFrontmatterKeyType.camelCase,
   templateFile: '',
+  appendNotePath: '',
+  appendTemplateFile: '',
   serviceProvider: ServiceProvider.openlibrary,
   kakaoApiKey: '',
   localePreference: 'default',
@@ -156,6 +161,46 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
   }
 
+  private createAppendSettings(containerEl: HTMLElement) {
+    this.createHeader('Append to Note Settings', containerEl);
+    new Setting(containerEl)
+      .setName('Note to append to')
+      .setDesc(
+        'The "Append book to note" command adds each book to the end of this note, and creates it if needed. Variables work, e.g. Daily/{{DATE:YYYY-MM-DD}}.',
+      )
+      .addSearch(cb => {
+        try {
+          new FileSuggest(this.app, cb.inputEl);
+        } catch {
+          // eslint-disable
+        }
+        cb.setPlaceholder('Example: Antilibrary')
+          .setValue(this.plugin.settings.appendNotePath)
+          .onChange(value => {
+            this.plugin.settings.appendNotePath = value;
+            this.plugin.saveSettings();
+          });
+      });
+    new Setting(containerEl)
+      .setName('Append template file')
+      .setDesc(
+        `Text added for each book. When empty: ${DEFAULT_APPEND_TEMPLATE}. {{noteName}} is the file name of the book note; a {{title}} link breaks when the file name format differs from the title.`,
+      )
+      .addSearch(cb => {
+        try {
+          new FileSuggest(this.app, cb.inputEl);
+        } catch {
+          // eslint-disable
+        }
+        cb.setPlaceholder('Example: templates/append-template')
+          .setValue(this.plugin.settings.appendTemplateFile)
+          .onChange(value => {
+            this.plugin.settings.appendTemplateFile = value;
+            this.plugin.saveSettings();
+          });
+      });
+  }
+
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
@@ -163,6 +208,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
     this.createGeneralSettings(containerEl);
     this.createTemplateFileSetting(containerEl);
+    this.createAppendSettings(containerEl);
 
     // Service Provider
     // eslint-disable-next-line prefer-const

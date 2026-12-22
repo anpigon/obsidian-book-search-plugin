@@ -1,7 +1,9 @@
 import { Book } from '@models/book.model';
 import * as utils from './utils';
 
-jest.mock('@settings/settings', () => jest.fn());
+jest.mock('@settings/settings', () => ({
+  DefaultFrontmatterKeyType: { snakeCase: 'Snake Case', camelCase: 'Camel Case' },
+}));
 
 describe('util.js', () => {
   const book: Book = {
@@ -163,5 +165,69 @@ describe('publishYear', () => {
 
   it('can be used in the file name', () => {
     expect(utils.makeFileName(book, '{{title}} ({{publishYear}})')).toBe('Flow (2009).md');
+  });
+});
+
+describe('noteName', () => {
+  const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank Herbert'], publishDate: '1965' };
+  const basename = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+  it.each<[string, Partial<Book>, string | undefined, string]>([
+    ['the default format', {}, undefined, 'Dune - Frank Herbert'],
+    ['a custom format', {}, '{{title}} ({{publishYear}})', 'Dune (1965)'],
+    ['a format with folders', {}, '{{author}}/{{publishYear}}/{{title}}', 'Dune'],
+    ['a leading tag', { title: '[세트] B' }, '{{title}}', '[세트] B'],
+    ['brackets in the middle', { title: 'G [x] H' }, '{{title}}', 'G [x] H'],
+    ['a caret', { title: 'C^D' }, '{{title}}', 'C^D'],
+    ['a trailing bracket pair', { title: 'A [2판]' }, '{{title}}', 'A (2판)'],
+    ['only the last pair', { title: '[세트] A [2판]' }, '{{title}}', '[세트] A (2판)'],
+    ['nested brackets', { title: 'A [x [y]]' }, '{{title}}', 'A (x [y])'],
+    ['a closing bracket alone', { title: 'A 2판]' }, '{{title}}', 'A 2판'],
+    ['nothing but a closing bracket, which gives the default name', { title: ']' }, '{{title}}', '] - Frank Herbert'],
+    ['brackets in the format itself', {}, '[book] {{title}}', '[book] Dune'],
+    ['the default format ending in a bracket', { author: 'Kim [ed]' }, undefined, 'Dune - Kim (ed)'],
+    ['removed characters', { title: 'I#J K|L' }, '{{title}}', 'IJ KL'],
+    [
+      'a Korean title',
+      { title: '[세트] 코스모스 #1', author: '칼 세이건' },
+      undefined,
+      '[세트] 코스모스 1 - 칼 세이건',
+    ],
+    ['template tags in the title', { title: 'A<%B' }, '{{title}}', 'AB'],
+    ['a name that is cut', { title: '가'.repeat(100) }, '{{title}}', '가'.repeat(66)],
+    ['a format that refers to itself', {}, '{{noteName}}', 'Dune - Frank Herbert'],
+  ])('is the file name of the note for %s', (_, fields, format, expected) => {
+    const named = { ...book, ...fields };
+    const noteName = utils.makeNoteName(named, format);
+    expect(noteName).toEqual(expected);
+    expect(`${noteName}.md`).toEqual(basename(utils.makeNotePath(named, 'Books', format)));
+    expect(utils.replaceVariableSyntax(named, '[[{{noteName}}]]', { noteName })).toEqual(`[[${expected}]]`);
+  });
+
+  it.each<[string, string, string]>([
+    ['Camel Case', '', 'Read-Dune'],
+    ['Snake Case', '', '-Dune'],
+    ['Camel Case', 'tpl.md', '-Dune'],
+  ])('follows the front matter merge of note creation (%s, template %p)', (keyType, templateFile, expected) => {
+    const settings = {
+      templateFile,
+      useDefaultFrontmatter: true,
+      defaultFrontmatterKeyType: keyType as never,
+      frontmatter: 'shelf: Read',
+      fileNameFormat: '{{shelf}}-{{title}}',
+    };
+    const found = { ...book };
+    expect(utils.makeLinkedNoteName(found, settings)).toEqual(expected);
+    expect(found).toEqual(book);
+  });
+
+  it('leaves cover image names as they are', () => {
+    expect(utils.makeFileName({ ...book, title: 'A [2판]' }, '{{title}}', 'jpg')).toEqual('A [2판].jpg');
+  });
+
+  it('is not added to the default front matter', () => {
+    const frontMatter = utils.applyDefaultFrontMatter({ ...book }, {});
+    expect(Object.keys(frontMatter)).not.toContain('noteName');
+    expect(Object.keys(frontMatter)).not.toContain('note_name');
   });
 });
