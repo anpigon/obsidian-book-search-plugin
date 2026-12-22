@@ -27,7 +27,7 @@ Use to query book using :
 
 - A book title, author, publisher or ISBN (10 or 13).
 
-Use Google Books API to get the book information.
+Searches Open Library (no API key needed), Google Books (your own API key required) or Kakao (your own API key required) to get the book information.
 
 <br>
 
@@ -137,6 +137,8 @@ You can set the template file location. There is an example template at the bott
 ### Service Provider
 
 You can set up the services that you use to search for books. Google, Kakao(카카오) and Open Library are available now.
+
+Open Library is the default for new installs and works without an API key. Google Books requires your own API key (see [How to add a Google Books API key](#how-to-add-an-api-key-to-bypass-rate-limits)). If you already use Google without a key, searches fail until you add one or switch the service provider.
 
 #### Kakao (Korean books)
 
@@ -353,8 +355,11 @@ description: <%= JSON.stringify((book.description || '').substring(0, 300)) %>
 published_at: <%= book.publishDate.replace(/-/g,'') %>
 ```
 
-### How to add an API Key to bypass rate limits
-If the plugin fails to fetch book metadata, it might be that you have hit the free API rate limits, and need to add an API key.
+<a name="how-to-add-an-api-key-to-bypass-rate-limits"></a>
+
+### How to add a Google Books API key
+
+Google Books no longer allows searches without an API key. To search with Google, add your own key. Without one, use Open Library, which needs no key.
 
 Here's how to create and use one:
 - Create a project on [Google Cloud](https://console.cloud.google.com/projectcreate)
@@ -368,7 +373,7 @@ Here's how to create and use one:
 
 The Google Books API intermittently responds with `503 Service temporarily unavailable` (`backendFailed`), even for valid requests with a valid API key. This is a server-side issue at Google and can affect a large share of requests during degraded periods.
 
-The plugin automatically retries temporary server errors (502, 503 and 504) a few times with increasing delays before giving up, so most searches succeed after a short delay. If a search still fails with a 502, 503 or 504 error, wait a moment and try again. 429 errors caused by the daily quota are not retried, because retrying cannot succeed; adding your own API key or switching provider is the fix.
+The plugin automatically retries temporary server errors (502, 503 and 504) a few times with increasing delays before giving up, so most searches succeed after a short delay. If a search still fails with a 502, 503 or 504 error, wait a moment and try again. 429 errors caused by the daily quota are not retried, because retrying cannot succeed. Without an API key, add one; with a key, wait for your quota to reset or switch provider.
 
 
 <br>

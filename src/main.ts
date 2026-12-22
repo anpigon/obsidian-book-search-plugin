@@ -1,6 +1,9 @@
 import { Editor, MarkdownFileInfo, MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
+import { GoogleKeyRequiredError } from '@apis/google_books_api';
+import { ServiceProvider } from '@src/constants';
+import { resolveServiceProvider } from '@utils/provider_settings';
 import { escapeTemplateTags } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
@@ -29,6 +32,7 @@ import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 import { selectionToQuery } from '@utils/selection_query';
 
 export default class BookSearchPlugin extends Plugin {
+  private settingTab: BookSearchSettingTab;
   settings: BookSearchPluginSettings;
 
   async onload() {
@@ -59,17 +63,40 @@ export default class BookSearchPlugin extends Plugin {
     });
 
     // This adds a settings tab so the user can configure various aspects of the plugin
-    this.addSettingTab(new BookSearchSettingTab(this.app, this));
+    this.settingTab = new BookSearchSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
 
     console.log(`Book Search: version ${this.manifest.version} (requires obsidian ${this.manifest.minAppVersion})`);
   }
 
   showNotice(message: unknown) {
     try {
+      if (message instanceof GoogleKeyRequiredError) return this.showGoogleKeyNotice(message);
       new Notice(message?.toString());
     } catch {
       // eslint-disable
     }
+  }
+
+  // Offers the way out that needs no setup. The provider only changes when the button is pressed.
+  private showGoogleKeyNotice(error: GoogleKeyRequiredError) {
+    const content = document.createDocumentFragment();
+    content.createDiv({ text: error.message });
+    content.createEl('button', { text: 'Switch to Open Library' }).addEventListener('click', async () => {
+      const previous = this.settings.serviceProvider;
+      this.settings.serviceProvider = ServiceProvider.openlibrary;
+      try {
+        await this.saveSettings();
+        new Notice('Service provider switched to Open Library. Search again.');
+      } catch (err) {
+        console.warn(err);
+        this.settings.serviceProvider = previous;
+        new Notice('Could not save the setting. Choose Open Library in the plugin settings.');
+      }
+      // The notice stays up while settings are opened, so an open tab has to show the new provider.
+      if (this.settingTab.containerEl.isShown()) this.settingTab.display();
+    });
+    new Notice(content, 30000);
   }
 
   // The text selected in the active editor, as a search query. Reading view is skipped, because the
@@ -310,7 +337,9 @@ export default class BookSearchPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const saved = await this.loadData();
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    this.settings.serviceProvider = resolveServiceProvider(saved);
     // Naver support was removed (its API ended): map a stored 'naver' provider to Kakao (when a key is set) or Google.
     if (migrateAwayFromNaver(this.settings)) {
       await this.saveSettings();

@@ -1,6 +1,11 @@
 import { requestUrl } from 'obsidian';
 import { ApiRequestError } from './base_api';
-import { describeGoogleBooksError, GoogleBooksApi } from './google_books_api';
+import {
+  describeGoogleBooksError,
+  GOOGLE_KEY_REQUIRED_MESSAGE,
+  GoogleBooksApi,
+  GoogleKeyRequiredError,
+} from './google_books_api';
 
 jest.mock('obsidian', () => ({
   requestUrl: jest.fn(),
@@ -13,10 +18,13 @@ function response(status: number, json: unknown = {}) {
 }
 
 describe('describeGoogleBooksError (#152 #73 #128 #163 #121 #159 #120 #164)', () => {
-  it('explains an anonymous 429 quota and suggests an API key or Open Library', () => {
-    const text = describeGoogleBooksError(429, false);
-    expect(text).toContain('API key');
+  it.each([429, 403])('says a key is required for %i without one, and how to fix it', status => {
+    const text = describeGoogleBooksError(status, false);
+    expect(text).toBe(GOOGLE_KEY_REQUIRED_MESSAGE);
+    expect(text).toContain('no longer allows searches without an API key');
     expect(text).toContain('Open Library');
+    expect(text).toContain('Kakao');
+    expect(text).not.toMatch(/quota|later|used up/i);
   });
 
   it('explains a 429 for a user with their own key differently', () => {
@@ -38,10 +46,18 @@ describe('GoogleBooksApi error messages', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
-  it('keeps the status and appends guidance when a search fails', async () => {
+  it.each([429, 403])('flags a %i without a key, so the notice can offer to switch', async status => {
+    mockedRequestUrl.mockResolvedValueOnce(response(status));
+    const error = await new GoogleBooksApi('en', true).getByQuery('flow').catch(e => e);
+    expect(error).toBeInstanceOf(GoogleKeyRequiredError);
+    expect(error.message).toBe(`Request failed, status ${status}. ${GOOGLE_KEY_REQUIRED_MESSAGE}`);
+  });
+
+  it('keeps the quota message for a user with their own key', async () => {
     mockedRequestUrl.mockResolvedValueOnce(response(429));
-    const api = new GoogleBooksApi('en', true);
-    await expect(api.getByQuery('flow')).rejects.toThrow(/status 429\. .*Open Library/);
+    const error = await new GoogleBooksApi('en', true, 'my-key').getByQuery('flow').catch(e => e);
+    expect(error).not.toBeInstanceOf(GoogleKeyRequiredError);
+    expect(error.message).toMatch(/status 429\. .*your API key has been exceeded/);
   });
 
   it('throws ApiRequestError carrying the status code', async () => {
