@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.13.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.12.0...0.13.0) (2026-12-22)
+
+
+### Features
+
+* add more template variables and a citation key ([33f8a39](https://github.com/anpigon/obsidian-book-search-plugin/commit/33f8a397273ad53f7f57df99f00c2711d293c60a))
+
+
+### Bug Fixes
+
+* keep non-Latin marks, merged authors and covers right with citekey ([ae96c54](https://github.com/anpigon/obsidian-book-search-plugin/commit/ae96c54bccd6bf15901f70c0ee1ac8117974f3cf))
+
+
+### Docs
+
+* say that a repeated citation key does not create a note; test Kakao ([90ac612](https://github.com/anpigon/obsidian-book-search-plugin/commit/90ac6122e777f45ad461e6c1066dbd947c3a1532))
+
 ## [0.12.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.11.0...0.12.0) (2026-12-22)
 
 
