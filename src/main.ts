@@ -15,6 +15,7 @@ import {
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
 import { createCursorInsertion, createMetadataInsertions } from '@utils/frontmatter';
+import { escapeTemplateTags, takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
@@ -186,20 +187,25 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const book = await this.searchBookMetadata();
+      const book = escapeTemplateTags(await this.searchBookMetadata());
+      const { templateFile } = this.settings;
       let renderedContents = await this.getRenderedContents(book);
+
+      // Check before Templater runs: its `tp.file` commands change files, which undo does not revert.
+      const noteChanged = () => view.file !== file;
+      const noteChangedMessage = 'The note changed during the search, so nothing was inserted.';
+      const noBodyMessage = 'Nothing to insert: the template has no text below the frontmatter.';
+      if (noteChanged()) return this.showNotice(noteChangedMessage);
+      if (!createCursorInsertion('', renderedContents, 0, 0)) return this.showNotice(noBodyMessage);
+
       if (renderedContents.includes('<%')) {
         try {
-          renderedContents = await parseWithTemplater(this.app, this.settings.templateFile, file, renderedContents);
+          renderedContents = await parseWithTemplater(this.app, templateFile, file, renderedContents);
         } catch (err) {
           console.warn(err);
           this.showNotice(`Templater could not process the template: ${err}`);
         }
-      }
-
-      if (view.file !== file) {
-        this.showNotice('The note changed during the search, so nothing was inserted.');
-        return;
+        if (noteChanged()) return this.showNotice(noteChangedMessage);
       }
 
       // Read the selection only now, after everything that takes time.
@@ -209,12 +215,11 @@ export default class BookSearchPlugin extends Plugin {
         editor.posToOffset(editor.getCursor('from')),
         editor.posToOffset(editor.getCursor('to')),
       );
-      if (!insertion) {
-        this.showNotice('Nothing to insert: the template has no text below the frontmatter.');
-        return;
-      }
+      if (!insertion) return this.showNotice(noBodyMessage);
+      const { text, offset } = takeCursorMarker(insertion.text);
       editor.setSelection(editor.offsetToPos(insertion.from), editor.offsetToPos(insertion.to));
-      editor.replaceSelection(insertion.text);
+      editor.replaceSelection(text);
+      if (offset !== null) editor.setCursor(editor.offsetToPos(insertion.from + offset));
     } catch (err) {
       console.warn(err);
       this.showNotice(err);
