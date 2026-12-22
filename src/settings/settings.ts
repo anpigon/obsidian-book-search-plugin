@@ -126,7 +126,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
             this.plugin.settings.fileNameFormat = newValue?.trim();
             this.plugin.saveSettings();
 
-            newFileNameHint.innerHTML = replaceDateInString(newValue) || '{{title}} - {{author}}';
+            newFileNameHint.setText(replaceDateInString(newValue) || '{{title}} - {{author}}');
           });
       });
     containerEl
@@ -211,38 +211,28 @@ export class BookSearchSettingTab extends PluginSettingTab {
     this.createAppendSettings(containerEl);
 
     // Service Provider
-    // eslint-disable-next-line prefer-const
-    let preferredLocaleDropdownSetting: Setting;
-    // eslint-disable-next-line prefer-const
-    let coverImageEdgeCurlToggleSetting: Setting;
-    // eslint-disable-next-line prefer-const
-    let askForLocaleSetting: Setting;
+    const providerRows: { locale?: Setting; edgeCurl?: Setting; askForLocale?: Setting } = {};
     const hideServiceProviderExtraSettingDropdown = () => {
-      if (preferredLocaleDropdownSetting !== undefined) {
-        preferredLocaleDropdownSetting.settingEl.addClass('book-search-plugin__hide');
-      }
+      providerRows.locale?.settingEl.addClass('book-search-plugin__hide');
     };
     const showServiceProviderExtraSettingDropdown = () => {
-      if (preferredLocaleDropdownSetting !== undefined) {
-        preferredLocaleDropdownSetting.settingEl.removeClass('book-search-plugin__hide');
-      }
+      providerRows.locale?.settingEl.removeClass('book-search-plugin__hide');
     };
     const hideCoverImageEdgeCurlToggle = () => {
-      if (coverImageEdgeCurlToggleSetting !== undefined) {
-        coverImageEdgeCurlToggleSetting.settingEl.addClass('book-search-plugin__hide');
-      }
+      providerRows.edgeCurl?.settingEl.addClass('book-search-plugin__hide');
     };
     const showCoverImageEdgeCurlToggle = () => {
-      if (coverImageEdgeCurlToggleSetting !== undefined) {
-        coverImageEdgeCurlToggleSetting.settingEl.removeClass('book-search-plugin__hide');
-      }
+      providerRows.edgeCurl?.settingEl.removeClass('book-search-plugin__hide');
     };
 
     const toggleServiceProviderExtraSettings = (
       serviceProvider: ServiceProvider = this.plugin.settings?.serviceProvider,
     ) => {
       // The per-search locale prompt only applies to providers that use a locale.
-      askForLocaleSetting?.settingEl.toggleClass('book-search-plugin__hide', !providerUsesLocale(serviceProvider));
+      providerRows.askForLocale?.settingEl.toggleClass(
+        'book-search-plugin__hide',
+        !providerUsesLocale(serviceProvider),
+      );
       if (serviceProvider === ServiceProvider.kakao) {
         hideServiceProviderExtraSettingDropdown();
         hideCoverImageEdgeCurlToggle();
@@ -274,7 +264,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
     toggleServiceProviderExtraSettings();
 
-    preferredLocaleDropdownSetting = new Setting(containerEl)
+    providerRows.locale = new Setting(containerEl)
       .setName('Preferred locale')
       .setDesc('Sets the preferred locale to use when searching for books.')
       .addDropdown(dropDown => {
@@ -325,7 +315,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     // A toggle whether or not to ask for the locale every time a search is made
-    askForLocaleSetting = new Setting(containerEl)
+    providerRows.askForLocale = new Setting(containerEl)
       .setName('Ask for Locale')
       .setDesc('Toggle to enable or disable asking for the locale every time a search is made.')
       .addToggle(toggle =>
@@ -335,7 +325,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
         }),
       );
 
-    coverImageEdgeCurlToggleSetting = new Setting(containerEl)
+    providerRows.edgeCurl = new Setting(containerEl)
       .setName('Enable Cover Image Edge Curl Effect')
       .setDesc('Toggle to show or hide page curl effect in cover images.')
       .addToggle(toggle =>
