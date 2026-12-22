@@ -1,5 +1,6 @@
 import { Book, FrontMatter } from '@models/book.model';
 import { DefaultFrontmatterKeyType } from '@settings/settings';
+import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
 // == Format Syntax == //
 export const NUMBER_REGEX = /^-?[0-9]*$/;
@@ -150,19 +151,32 @@ export function getPublishYear(publishDate?: string): string {
   return publishDate?.match(/\d{4}/)?.[0] ?? '';
 }
 
+// Replaces `{{key}}` with the book value in one pass, so text inside a value is never expanded again. Values are
+// escaped where the template puts them in a `<% %>` script block. Unknown variables are removed.
 export function replaceVariableSyntax(book: Book, text: string): string {
   if (!text?.trim()) {
     return '';
   }
 
-  const entries = Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) });
+  const values = new Map<string, string>();
+  for (const [key, val = ''] of Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) })) {
+    if (!values.has(key.toLowerCase())) values.set(key.toLowerCase(), String(val));
+  }
 
-  return entries
-    .reduce((result, [key, val = '']) => {
-      return result.replace(new RegExp(`{{${key}}}`, 'ig'), String(val));
-    }, text)
-    .replace(/{{\w+}}/gi, '')
-    .trim();
+  const scripts = findScriptRanges(text);
+  const pieces: Piece[] = [];
+  let end = 0;
+  for (const match of text.matchAll(/{{(\w+)}}/g)) {
+    const start = match.index ?? 0;
+    const value = values.get(match[1].toLowerCase()) ?? '';
+    const inScript = scripts.some(([from, to]) => start > from && start < to);
+    pieces.push({ text: text.slice(end, start) });
+    pieces.push({ text: inScript ? escapeScriptValue(value) : value.replace(/<%/g, '< %'), untrusted: true });
+    end = start + match[0].length;
+  }
+  pieces.push({ text: text.slice(end) });
+
+  return joinPieces(pieces).trim();
 }
 
 export function camelToSnakeCase(str) {

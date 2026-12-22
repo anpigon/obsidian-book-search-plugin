@@ -23,6 +23,7 @@ import {
   toStringFrontMatter,
 } from '@utils/utils';
 import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
+import { escapeTemplateTags as escapeBookData } from '@utils/escape_template_tags';
 
 export default class BookSearchPlugin extends Plugin {
   settings: BookSearchPluginSettings;
@@ -91,18 +92,21 @@ export default class BookSearchPlugin extends Plugin {
       }
     }
 
+    // Cover and file names use the raw data; everything written into the note uses the escaped copy.
+    const safeBook = escapeBookData(book);
+
     if (templateFile) {
       const templateContents = await getTemplateContents(this.app, templateFile);
-      const replacedVariable = replaceVariableSyntax(book, applyTemplateTransformations(templateContents));
-      contentBody += executeInlineScriptsTemplates(book, replacedVariable);
+      const replacedVariable = replaceVariableSyntax(safeBook, applyTemplateTransformations(templateContents));
+      contentBody += executeInlineScriptsTemplates(safeBook, replacedVariable);
     } else {
-      let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
+      let replacedVariableFrontmatter = replaceVariableSyntax(safeBook, frontmatter); // @deprecated
       if (useDefaultFrontmatter) {
         replacedVariableFrontmatter = toStringFrontMatter(
-          applyDefaultFrontMatter(book, replacedVariableFrontmatter, defaultFrontmatterKeyType),
+          applyDefaultFrontMatter(safeBook, replacedVariableFrontmatter, defaultFrontmatterKeyType),
         );
       }
-      const replacedVariableContent = replaceVariableSyntax(book, content);
+      const replacedVariableContent = replaceVariableSyntax(safeBook, content);
       contentBody += replacedVariableFrontmatter
         ? `---\n${replacedVariableFrontmatter}\n---\n${replacedVariableContent}`
         : replacedVariableContent;
