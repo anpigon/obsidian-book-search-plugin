@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.13.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.13.0...0.13.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* make Open Library the default and explain that Google needs a key ([b56a455](https://github.com/anpigon/obsidian-book-search-plugin/commit/b56a455f1b6d3f1bbce0f9f945ccd8993a470269))
+* refresh an open settings tab after switching provider ([9627f6c](https://github.com/anpigon/obsidian-book-search-plugin/commit/9627f6ccae324412a8cfdf49df9d24c0168c71ad))
+
 ## [0.13.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.12.0...0.13.0) (2026-12-22)
 
 
