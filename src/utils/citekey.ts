@@ -8,13 +8,16 @@ const LATIN_LETTERS: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ß: '
 // Lowercases, removes Latin accents and drops everything but letters and digits. NFC puts Hangul
 // (and other scripts that NFKD decomposes) back together.
 function toKeyPart(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[øłđßæœ]/g, letter => LATIN_LETTERS[letter])
-    .replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  return (
+    text
+      .normalize('NFKD')
+      // Only Latin letters lose their accents: the marks in "ё" or "й" make them different letters
+      .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(/[øłđßæœ]/g, letter => LATIN_LETTERS[letter])
+      .replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+  );
 }
 
 // "Rowling, J. K." and "J. K. Rowling" give "Rowling". A name without spaces, such as "한강", is used whole.
@@ -45,6 +48,9 @@ function getTitleWord(title: string): string {
 // A short citation key such as `smith2020deep`: first author's family name, publication year and first
 // title word. Missing parts are left out, and the key only has letters and digits, so it is a safe file name.
 export function makeCiteKey(book: Book, publishYear: string): string {
-  const author = book.authors?.[0] || book.author || '';
+  // Merging custom front matter into the book can turn `authors` into one comma-separated string
+  const authors = (book.authors ?? []) as string[] | string;
+  const first = Array.isArray(authors) ? authors[0] : authors.split(',')[0];
+  const author = first || book.author || '';
   return toKeyPart(getFamilyName(author)) + publishYear + getTitleWord(book.title ?? '');
 }
