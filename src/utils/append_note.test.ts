@@ -1,7 +1,7 @@
 import { Book } from '@models/book.model';
 import { appendBlock, appendToNote, getOrCreateNote, DEFAULT_APPEND_TEMPLATE } from './append_note';
 import { makeAppendNotePath, makeNoteName, replaceVariableSyntax } from './utils';
-import type { App } from 'obsidian';
+import type { App, TFile } from 'obsidian';
 
 jest.mock('@settings/settings', () => jest.fn());
 
@@ -13,7 +13,10 @@ function fakeApp(initial: Record<string, string> = {}, { withProcess = true } = 
   const folders = new Set<string>();
   const file = (path: string) => ({ path, extension: 'md' });
   const vault = {
-    getAbstractFileByPath: (path: string) => (notes.has(path) || folders.has(path) ? file(path) : null),
+    getAbstractFileByPath: (path: string) => {
+      if (folders.has(path)) return { path, children: [] };
+      return notes.has(path) ? file(path) : null;
+    },
     getMarkdownFiles: () => [...notes.keys()].map(file),
     createFolder: async (path: string) => void folders.add(path),
     create: jest.fn(async (path: string, data: string) => {
@@ -22,7 +25,7 @@ function fakeApp(initial: Record<string, string> = {}, { withProcess = true } = 
       return file(path);
     }),
     read: async ({ path }: { path: string }) => notes.get(path) as string,
-    modify: async ({ path }: { path: string }, data: string) => void notes.set(path, data),
+    append: async ({ path }: { path: string }, data: string) => void notes.set(path, notes.get(path) + data),
     process: withProcess
       ? async ({ path }: { path: string }, fn: (text: string) => string) =>
           void notes.set(path, fn(notes.get(path) as string))
@@ -105,6 +108,26 @@ describe('appendToNote', () => {
     });
     await appendToNote(app, 'Antilibrary.md', '- b');
     expect(notes.get('Antilibrary.md')).toEqual('- synced\n- b\n');
+  });
+
+  it('skips a folder that has the name of the note', async () => {
+    const { app, notes, folders } = fakeApp({ 'Antilibrary.md': '- a\n' });
+    folders.add('antilibrary.md');
+    await appendToNote(app, 'antilibrary.md', '- b');
+    expect(notes.get('Antilibrary.md')).toEqual('- a\n- b\n');
+  });
+
+  it.each([true, false])('keeps both of two appends made at once (vault.process: %p)', async withProcess => {
+    const { app, notes } = fakeApp({ 'a.md': '- a\n' }, { withProcess });
+    await Promise.all([appendToNote(app, 'a.md', '- b'), appendToNote(app, 'a.md', '- c')]);
+    expect(notes.get('a.md')).toEqual('- a\n- b\n- c\n');
+  });
+
+  it('adds to a given note even after it was renamed', async () => {
+    const { app, notes, vault } = fakeApp({ 'Archive.md': 'old\n' });
+    await appendToNote(app, { path: 'Archive.md' } as TFile, '- b');
+    expect([...notes]).toEqual([['Archive.md', 'old\n- b\n']]);
+    expect(vault.create).not.toHaveBeenCalled();
   });
 
   it('creates an empty note for Templater and leaves an existing one alone', async () => {

@@ -324,8 +324,10 @@ export default class BookSearchPlugin extends Plugin {
       const found = await this.searchBookMetadata();
       const book = escapeTemplateTags(found);
       // Only a template that shows the saved cover needs the download.
-      if (template.includes('localCoverImage')) await this.saveCoverImage(book);
-      const path = normalizePath(makeAppendNotePath(book, appendNotePath) || '/');
+      if (/localCoverImage/i.test(template)) await this.saveCoverImage(book);
+      // From the unescaped book, as for a new note, so that `<%` in a value does not change the path.
+      const named = { ...found, localCoverImage: book.localCoverImage };
+      const path = normalizePath(makeAppendNotePath(named, appendNotePath) || '/');
       if (path === '/') {
         this.showNotice('The note to append to has no name for this book. Check the setting.');
         return;
@@ -334,9 +336,11 @@ export default class BookSearchPlugin extends Plugin {
       const rendered = this.renderTemplate(book, template, found);
       let body = stripFrontmatter(rendered);
       const emptyMessage = 'Nothing to append: the template has no text below the frontmatter.';
+      // Templater can rename the note, so the text is added to the note it ran on.
+      let templated: TFile | undefined;
       if (body.trim() && body.includes('<%')) {
-        const file = await getOrCreateNote(this.app, path);
-        body = await this.runTemplaterOnBody(appendTemplateFile, file, body, body !== rendered);
+        templated = await getOrCreateNote(this.app, path);
+        body = await this.runTemplaterOnBody(appendTemplateFile, templated, body, body !== rendered);
       }
       // There is no cursor to move to.
       for (let marker = takeCursorMarker(body); marker.offset !== null; marker = takeCursorMarker(body)) {
@@ -344,7 +348,7 @@ export default class BookSearchPlugin extends Plugin {
       }
       if (!body.trim()) return this.showNotice(emptyMessage);
 
-      const file = await appendToNote(this.app, path, body.replace(/(\r?\n)+$/, ''));
+      const file = await appendToNote(this.app, templated ?? path, body.replace(/(\r?\n)+$/, ''));
       this.showNotice(`Added to ${file.path}`);
     } catch (err) {
       console.warn(err);
