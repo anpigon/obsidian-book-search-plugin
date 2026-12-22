@@ -36,6 +36,13 @@ describe('replaceVariableSyntax with untrusted values', () => {
     expect(rendered.indexOf('%>')).toBe(rendered.length - 2);
   });
 
+  it('does not treat a quote in a regex literal as the start of a string', () => {
+    const data = book({ title: 'A & B' });
+    expect(replaceVariableSyntax(data, '<%= /"/.test(book.title) %> "{{title}}"')).toBe(
+      '<%= /"/.test(book.title) %> "A & B"',
+    );
+  });
+
   it('keeps the README cover example working with an apostrophe in the values', () => {
     const data = book({ coverUrl: "https://x.test/it's.jpg?a=1&b=2" });
     const rendered = replaceVariableSyntax(data, '<%* if ("{{coverUrl}}" !== "") { tR += `![c]({{coverUrl}})` } %>');

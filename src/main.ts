@@ -92,22 +92,19 @@ export default class BookSearchPlugin extends Plugin {
       }
     }
 
-    // Data written into the note without a template is escaped up front. Templates escape what they insert, so
-    // their scripts still see the original values.
-    const safeBook = escapeBookData(book);
-
     if (templateFile) {
       const templateContents = await getTemplateContents(this.app, templateFile);
       const replacedVariable = replaceVariableSyntax(book, applyTemplateTransformations(templateContents));
       contentBody += executeInlineScriptsTemplates(book, replacedVariable);
     } else {
-      let replacedVariableFrontmatter = replaceVariableSyntax(safeBook, frontmatter); // @deprecated
+      let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
       if (useDefaultFrontmatter) {
         replacedVariableFrontmatter = toStringFrontMatter(
-          applyDefaultFrontMatter(safeBook, replacedVariableFrontmatter, defaultFrontmatterKeyType),
+          // Book data goes in without a template here, so escape the result.
+          escapeBookData(applyDefaultFrontMatter(book, replacedVariableFrontmatter, defaultFrontmatterKeyType)),
         );
       }
-      const replacedVariableContent = replaceVariableSyntax(safeBook, content);
+      const replacedVariableContent = replaceVariableSyntax(book, content);
       contentBody += replacedVariableFrontmatter
         ? `---\n${replacedVariableFrontmatter}\n---\n${replacedVariableContent}`
         : replacedVariableContent;

@@ -1,14 +1,12 @@
-import { Book } from '@models/book.model';
-
 // Book data comes from the search provider and is not trusted. These helpers keep it from being read as
 // template or script code.
 
 // Break up `<%` in the book data, so it is never read as the start of a command.
-export function escapeTemplateTags(book: Book): Book {
+export function escapeTemplateTags<T extends object>(data: T): T {
   const escape = (value: unknown) => (typeof value === 'string' ? value.replace(/<%/g, '< %') : value);
   return Object.fromEntries(
-    Object.entries(book).map(([key, value]) => [key, Array.isArray(value) ? value.map(escape) : escape(value)]),
-  ) as unknown as Book;
+    Object.entries(data).map(([key, value]) => [key, Array.isArray(value) ? value.map(escape) : escape(value)]),
+  ) as T;
 }
 
 export interface Piece {
@@ -44,11 +42,11 @@ export function escapeScriptValue(value: string): string {
 }
 
 // The ranges of a template that are script blocks. An unclosed `<%` runs to the end. The second pattern also
-// covers blocks with `%>` inside a string.
+// covers blocks with `%>` inside a string; it steps over regex literals, so a quote in one does not start a string.
 export function findScriptRanges(template: string): [number, number][] {
   const patterns = [
     /<%[\s\S]*?(?:%>|$)/g,
-    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|[\s\S])*?(?:%>|$)/g,
+    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|[(,=:[!&|?;{}]\s*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/[\\\n])+\/|[\s\S])*?(?:%>|$)/g,
   ];
   return patterns.flatMap(pattern =>
     [...template.matchAll(pattern)].map(match => {
