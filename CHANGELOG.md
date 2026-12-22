@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.15.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.14.0...0.15.0) (2026-12-22)
+
+
+### Features
+
+* add {{noteName}} and link to the book note by its file name ([4afb0ba](https://github.com/anpigon/obsidian-book-search-plugin/commit/4afb0ba0860ae660df1d08629b195b245494e1ff))
+* add a command that appends a book to one note ([b62c5f1](https://github.com/anpigon/obsidian-book-search-plugin/commit/b62c5f159a5e3cf7f6641b9d3f8b49bfd57a29f6))
+
+
+### Bug Fixes
+
+* keep appends on the right note and never rewrite it ([903febc](https://github.com/anpigon/obsidian-book-search-plugin/commit/903febc96de29642e45c7e5067b03578445582c2))
+* make {{noteName}} follow the front matter merge and cover path ([08e4f3d](https://github.com/anpigon/obsidian-book-search-plugin/commit/08e4f3d3d9a748d86d719be68b263b97356c12bc))
+* rename only note names that end in a bracket ([6b5a15e](https://github.com/anpigon/obsidian-book-search-plugin/commit/6b5a15e57cbc87357048cc3b4f8ced19823df427))
+
+
+### Docs
+
+* **agents:** add GitHub account rule and app testing tips ([395dada](https://github.com/anpigon/obsidian-book-search-plugin/commit/395dada378dd145c1ca28de108762007991a160f))
+* **agents:** test in a separate Obsidian instance and stop on a missing token ([b99aae9](https://github.com/anpigon/obsidian-book-search-plugin/commit/b99aae98aec3bb86949052379919cd542ef70bda))
+* say what happens to brackets in file names ([2d96453](https://github.com/anpigon/obsidian-book-search-plugin/commit/2d964539e525c9f04b6df8393e85cb5dc120d34a))
+
 ## [0.14.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.13.1...0.14.0) (2026-12-22)
 
 
