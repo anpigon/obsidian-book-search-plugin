@@ -93,6 +93,8 @@ For those who enable this feature, we've added CSS styling to ensure that cover 
 
 ### 2. Search for books by keywords.
 
+If you select text in the editor before running a command, the search box is filled with it, so you can edit it and then search. You can turn this off with the "Use Selected Text as Search Query" setting.
+
 <img width="600" src="https://user-images.githubusercontent.com/3969643/161973979-51f642c9-626a-4015-a7e9-dfdbe6ec2cbc.png">
 
 ### 3. Select the book from the search results.

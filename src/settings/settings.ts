@@ -31,6 +31,7 @@ export interface BookSearchPluginSettings {
   localePreference: string;
   apiKey: string;
   openPageOnCompletion: boolean;
+  useSelectionAsQuery: boolean; // prefill the search query with the selected text
   showCoverImageInSearch: boolean;
   enableCoverImageSave: boolean;
   enableCoverImageEdgeCurl: boolean;
@@ -52,6 +53,7 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   localePreference: 'default',
   apiKey: '',
   openPageOnCompletion: true,
+  useSelectionAsQuery: true,
   showCoverImageInSearch: false,
   enableCoverImageSave: false,
   enableCoverImageEdgeCurl: true,
@@ -250,6 +252,16 @@ export class BookSearchSettingTab extends PluginSettingTab {
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.openPageOnCompletion).onChange(async value => {
           this.plugin.settings.openPageOnCompletion = value;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName('Use Selected Text as Search Query')
+      .setDesc('Fill the search box with the text selected in the editor.')
+      .addToggle(toggle =>
+        toggle.setValue(this.plugin.settings.useSelectionAsQuery).onChange(async value => {
+          this.plugin.settings.useSelectionAsQuery = value;
           await this.plugin.saveSettings();
         }),
       );
