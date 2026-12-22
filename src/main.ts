@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
+import { Editor, MarkdownFileInfo, MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
 import { BookSearchModal } from '@views/book_search_modal';
@@ -11,9 +11,10 @@ import {
   applyTemplateTransformations,
   useTemplaterPluginInFile,
   executeInlineScriptsTemplates,
+  parseWithTemplater,
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
-import { createMetadataInsertions } from '@utils/frontmatter';
+import { createCursorInsertion, createMetadataInsertions } from '@utils/frontmatter';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
@@ -46,6 +47,12 @@ export default class BookSearchPlugin extends Plugin {
       id: 'open-book-search-modal-to-insert',
       name: 'Insert the metadata',
       callback: () => this.insertMetadata(),
+    });
+
+    this.addCommand({
+      id: 'insert-book-at-cursor',
+      name: 'Insert book at cursor',
+      editorCallback: (editor, view) => this.insertBookAtCursor(editor, view),
     });
 
     // This adds a settings tab so the user can configure various aspects of the plugin
@@ -164,6 +171,50 @@ export default class BookSearchPlugin extends Plugin {
       [...insertions]
         .sort((a, b) => b.offset - a.offset)
         .forEach(({ offset, text }) => editor.replaceRange(text, editor.offsetToPos(offset)));
+    } catch (err) {
+      console.warn(err);
+      this.showNotice(err);
+    }
+  }
+
+  async insertBookAtCursor(editor: Editor, view: MarkdownView | MarkdownFileInfo): Promise<void> {
+    try {
+      const { file } = view;
+      // Reading view keeps a hidden editor with an old cursor.
+      if (!file || (view instanceof MarkdownView && view.getMode() !== 'source')) {
+        this.showNotice('Switch to editing view to insert a book at the cursor.');
+        return;
+      }
+
+      const book = await this.searchBookMetadata();
+      let renderedContents = await this.getRenderedContents(book);
+      if (renderedContents.includes('<%')) {
+        try {
+          renderedContents = await parseWithTemplater(this.app, this.settings.templateFile, file, renderedContents);
+        } catch (err) {
+          console.warn(err);
+          this.showNotice(`Templater could not process the template: ${err}`);
+        }
+      }
+
+      if (view.file !== file) {
+        this.showNotice('The note changed during the search, so nothing was inserted.');
+        return;
+      }
+
+      // Read the selection only now, after everything that takes time.
+      const insertion = createCursorInsertion(
+        editor.getValue(),
+        renderedContents,
+        editor.posToOffset(editor.getCursor('from')),
+        editor.posToOffset(editor.getCursor('to')),
+      );
+      if (!insertion) {
+        this.showNotice('Nothing to insert: the template has no text below the frontmatter.');
+        return;
+      }
+      editor.setSelection(editor.offsetToPos(insertion.from), editor.offsetToPos(insertion.to));
+      editor.replaceSelection(insertion.text);
     } catch (err) {
       console.warn(err);
       this.showNotice(err);

@@ -75,6 +75,29 @@ export function createMetadataInsertions(noteText: string, renderedContents: str
   return insertions;
 }
 
+/**
+ * Works out the edit that inserts the body of the rendered template at the selection `from`-`to` of a note.
+ *
+ * The template's frontmatter is left out, so no frontmatter block ends up in the middle of a note. The edit never
+ * touches the note's own frontmatter: a selection inside it is moved to the start of the note body.
+ * Returns null when the template has no body.
+ */
+export function createCursorInsertion(noteText: string, renderedContents: string, from: number, to: number) {
+  // Blank lines before the opening `---` would hide the frontmatter (e.g. left behind by a Templater script).
+  const rendered = renderedContents.replace(/^(?:[ \t]*\r?\n)+/, '');
+  const renderedFrontmatter = findFrontmatter(rendered);
+  const body = renderedFrontmatter
+    ? rendered.slice(renderedFrontmatter.bodyStart).replace(/^(?:[ \t]*\r?\n)+/, '')
+    : rendered;
+  if (body.trim() === '') return null;
+
+  const bodyStart = findFrontmatter(noteText)?.bodyStart ?? 0;
+  const start = Math.max(from, bodyStart);
+  // A note that ends right at the closing `---` needs a line break first.
+  const needsNewline = start > 0 && start === bodyStart && noteText[bodyStart - 1] !== '\n';
+  return { from: start, to: Math.max(to, bodyStart), text: needsNewline ? `\n${body}` : body };
+}
+
 export function applyInsertions(text: string, insertions: TextInsertion[]): string {
   return [...insertions]
     .sort((a, b) => b.offset - a.offset)
