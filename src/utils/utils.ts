@@ -8,13 +8,8 @@ export const NUMBER_REGEX = /^-?[0-9]*$/;
 export const DATE_REGEX = /{{DATE(\+-?[0-9]+)?}}/;
 export const DATE_REGEX_FORMATTED = /{{DATE:([^}\n\r+]*)(\+-?[0-9]+)?}}/;
 
-// For `[[wikilinks]]`: `#`, `|` and a name ending in `]` break the link. `[ ] ^` go too, as Obsidian advises against them.
 export function replaceIllegalFileNameCharactersInString(text: string) {
-  return text
-    .replace(/\[/g, '(')
-    .replace(/\]/g, ')')
-    .replace(/[\\#%&{}/*<>$":@.?|^]/g, '')
-    .replace(/\s+/g, ' ');
+  return text.replace(/[\\#%&{}/*<>$":@.?|]/g, '').replace(/\s+/g, ' ');
 }
 
 export function isISBN(str: string) {
@@ -45,6 +40,18 @@ export function truncateFileName(name: string, maxBytes = MAX_FILE_NAME_BYTES) {
   return result.trim();
 }
 
+// `[[A [2판]]]` does not link to `A [2판].md`, so a closing bracket pair at the end of a note name becomes
+// parentheses. A `]` without a `[` is dropped. Single brackets elsewhere link fine and are kept.
+function replaceTrailingBracket(name: string): string {
+  if (!name.endsWith(']')) return name;
+  let depth = 0;
+  for (let i = name.length - 1; i >= 0; i--) {
+    if (name[i] === ']') depth++;
+    else if (name[i] === '[' && --depth === 0) return `${name.slice(0, i)}(${name.slice(i + 1, -1)})`;
+  }
+  return replaceTrailingBracket(name.slice(0, -1).trim());
+}
+
 export function makeFileName(book: Book, fileNameFormat?: string, extension = 'md') {
   let result;
   if (fileNameFormat) {
@@ -52,7 +59,9 @@ export function makeFileName(book: Book, fileNameFormat?: string, extension = 'm
   } else {
     result = !book.author ? book.title : `${book.title} - ${book.author}`;
   }
-  return truncateFileName(replaceIllegalFileNameCharactersInString(result)) + `.${extension}`;
+  const name = truncateFileName(replaceIllegalFileNameCharactersInString(result));
+  // Only notes are linked without their extension.
+  return `${extension === 'md' ? replaceTrailingBracket(name) : name}.${extension}`;
 }
 
 // `/` and `\` separate folders, except inside a `{{...}}` variable (e.g. `{{DATE:YYYY/MM}}`).

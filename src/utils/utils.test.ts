@@ -176,13 +176,22 @@ describe('noteName', () => {
     ['the default format', {}, undefined, 'Dune - Frank Herbert'],
     ['a custom format', {}, '{{title}} ({{publishYear}})', 'Dune (1965)'],
     ['a format with folders', {}, '{{author}}/{{publishYear}}/{{title}}', 'Dune'],
-    ['characters that break a wikilink', { title: 'A [B] #1 ^x |y' }, '{{title}}', 'A (B) 1 x y'],
-    ['brackets in the format itself', {}, '[book] {{title}}', '(book) Dune'],
+    ['a leading tag', { title: '[세트] B' }, '{{title}}', '[세트] B'],
+    ['brackets in the middle', { title: 'G [x] H' }, '{{title}}', 'G [x] H'],
+    ['a caret', { title: 'C^D' }, '{{title}}', 'C^D'],
+    ['a trailing bracket pair', { title: 'A [2판]' }, '{{title}}', 'A (2판)'],
+    ['only the last pair', { title: '[세트] A [2판]' }, '{{title}}', '[세트] A (2판)'],
+    ['nested brackets', { title: 'A [x [y]]' }, '{{title}}', 'A (x [y])'],
+    ['a closing bracket alone', { title: 'A 2판]' }, '{{title}}', 'A 2판'],
+    ['nothing but a closing bracket, which gives the default name', { title: ']' }, '{{title}}', '] - Frank Herbert'],
+    ['brackets in the format itself', {}, '[book] {{title}}', '[book] Dune'],
+    ['the default format ending in a bracket', { author: 'Kim [ed]' }, undefined, 'Dune - Kim (ed)'],
+    ['removed characters', { title: 'I#J K|L' }, '{{title}}', 'IJ KL'],
     [
       'a Korean title',
       { title: '[세트] 코스모스 #1', author: '칼 세이건' },
       undefined,
-      '(세트) 코스모스 1 - 칼 세이건',
+      '[세트] 코스모스 1 - 칼 세이건',
     ],
     ['template tags in the title', { title: 'A<%B' }, '{{title}}', 'AB'],
     ['a name that is cut', { title: '가'.repeat(100) }, '{{title}}', '가'.repeat(66)],
@@ -210,6 +219,10 @@ describe('noteName', () => {
     const found = { ...book };
     expect(utils.makeLinkedNoteName(found, settings)).toEqual(expected);
     expect(found).toEqual(book);
+  });
+
+  it('leaves cover image names as they are', () => {
+    expect(utils.makeFileName({ ...book, title: 'A [2판]' }, '{{title}}', 'jpg')).toEqual('A [2판].jpg');
   });
 
   it('is not added to the default front matter', () => {
