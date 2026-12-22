@@ -23,6 +23,7 @@ import {
   toStringFrontMatter,
 } from '@utils/utils';
 import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
+import { selectionToQuery } from '@utils/selection_query';
 
 export default class BookSearchPlugin extends Plugin {
   settings: BookSearchPluginSettings;
@@ -62,9 +63,17 @@ export default class BookSearchPlugin extends Plugin {
     }
   }
 
+  // The text selected in the active editor, as a search query. Reading view is skipped, because the
+  // hidden editor can still hold an older selection there.
+  getSelectionQuery(): string {
+    if (!this.settings.useSelectionAsQuery) return '';
+    const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+    return view?.getMode() === 'source' ? selectionToQuery(view.editor.getSelection()) : '';
+  }
+
   // open modal for book search
   async searchBookMetadata(query?: string): Promise<Book> {
-    const searchedBooks = await this.openBookSearchModal(query);
+    const searchedBooks = await this.openBookSearchModal(this.getSelectionQuery() || query);
     const selectedBook = await this.openBookSuggestModal(searchedBooks);
     const serviceProvider = factoryServiceProvider(this.settings);
     return (await serviceProvider.getBookDetails?.(selectedBook)) ?? selectedBook;
@@ -148,7 +157,6 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      // TODO: Try using a search query on the selected text
       const book = await this.searchBookMetadata(markdownView.file.basename);
 
       if (!markdownView.editor) {
