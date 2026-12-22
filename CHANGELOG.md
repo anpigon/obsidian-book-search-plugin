@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.12.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.11.0...0.12.0) (2026-12-22)
+
+
+### Features
+
+* add a command to insert a book at the cursor ([e0e40d1](https://github.com/anpigon/obsidian-book-search-plugin/commit/e0e40d11bb79b4bea2538ffc6b3d6032aaf5df84)), closes [#67](https://github.com/anpigon/obsidian-book-search-plugin/issues/67)
+* prefill the book search with the selected text ([80f9780](https://github.com/anpigon/obsidian-book-search-plugin/commit/80f978022593c85eb5dfc81ce1ee4753a56a9c7d)), closes [#90](https://github.com/anpigon/obsidian-book-search-plugin/issues/90)
+* support variables in the save folder and subfolders in the file name ([61138a4](https://github.com/anpigon/obsidian-book-search-plugin/commit/61138a4488be30a4751e39699a5d74a9ae7d2354)), closes [#89](https://github.com/anpigon/obsidian-book-search-plugin/issues/89) [#30](https://github.com/anpigon/obsidian-book-search-plugin/issues/30)
+
+
+### Bug Fixes
+
+* address review of save folder variables ([e6e2f0e](https://github.com/anpigon/obsidian-book-search-plugin/commit/e6e2f0e40fb14027c92ae61c51cd30d2304da94c))
+* guard Templater processing when inserting at the cursor ([b41b603](https://github.com/anpigon/obsidian-book-search-plugin/commit/b41b6038b5dfd9db697668acb0e9ff61af9e3a42))
+* keep a moved insertion on its own line ([c19eae6](https://github.com/anpigon/obsidian-book-search-plugin/commit/c19eae60cf26c479b9934c90092a609c2936e3e6))
+* keep cover image names unambiguous ([e9009f3](https://github.com/anpigon/obsidian-book-search-plugin/commit/e9009f37622fd157f6c8795f01cb617accaba409))
+* run Templater on the inserted body only and keep the selection when it is empty ([a144fef](https://github.com/anpigon/obsidian-book-search-plugin/commit/a144fef670406f369dd21251d4a112eaa3f9021b))
+* save covers into the existing folder when only letter case differs ([b8bc352](https://github.com/anpigon/obsidian-book-search-plugin/commit/b8bc3523e7511255a1dffed185bf8fc365f5ada6))
+* **security:** do not read a quote inside a script comment as a string ([d20b8f8](https://github.com/anpigon/obsidian-book-search-plugin/commit/d20b8f8486807a6f23074f9923cb343d00490471))
+* **security:** escape default frontmatter output and skip regex literals in script blocks ([d162750](https://github.com/anpigon/obsidian-book-search-plugin/commit/d1627505b42c3382ea657f08d49e5fb2de9d9f73))
+* **security:** harden template rendering against provider data ([611bbee](https://github.com/anpigon/obsidian-book-search-plugin/commit/611bbee36895df488b892536b27f7aa3df1a25cf))
+* **security:** keep the join guard across empty values ([fcf8780](https://github.com/anpigon/obsidian-book-search-plugin/commit/fcf8780bf8fd62355aa732950c1dc62fe156ac32))
+* **security:** leave the user's front matter as written while escaping book data ([e9fee83](https://github.com/anpigon/obsidian-book-search-plugin/commit/e9fee83aecc5e1016ed8101992ce8e8fba0b0fca))
+* tag cover names with a hash of the note path ([a074334](https://github.com/anpigon/obsidian-book-search-plugin/commit/a074334000976a5d47d587e0c1a8e8bc4c911376))
+
+
+### Docs
+
+* restore CRLF line endings in README ([a94c174](https://github.com/anpigon/obsidian-book-search-plugin/commit/a94c174b9e699a5a83d66077d07641bf8a000672))
+
+
+### Styling
+
+* move an import away from lines other branches change ([1a22f67](https://github.com/anpigon/obsidian-book-search-plugin/commit/1a22f67938142ef59dfb4716e1738f68a49a5ff8))
+
+
+### Code Refactoring
+
+* use the shared escapeTemplateTags helper ([1eacf74](https://github.com/anpigon/obsidian-book-search-plugin/commit/1eacf74e7b2f4b30f469fa9be9817e8241ae786a))
+
 ## [0.11.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.10.0...0.11.0) (2026-12-21)
 
 
