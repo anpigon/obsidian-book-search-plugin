@@ -7,6 +7,8 @@ import { resolveServiceProvider } from '@utils/provider_settings';
 import { escapeTemplateTags } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
+import { CategorySuggestModal } from '@views/category_suggest_modal';
+import { applyCategory, parseCategoryList, usesCategory } from '@utils/category_list';
 import { CursorJumper } from '@utils/cursor_jumper';
 import { Book } from '@models/book.model';
 import { BookSearchSettingTab, BookSearchPluginSettings, DEFAULT_SETTINGS } from '@settings/settings';
@@ -117,11 +119,14 @@ export default class BookSearchPlugin extends Plugin {
   }
 
   // open modal for book search
-  async searchBookMetadata(query?: string): Promise<Book> {
+  async searchBookMetadata(query?: string, asksCategory = true): Promise<Book> {
     const searchedBooks = await this.openBookSearchModal(this.getSelectionQuery() || query);
     const selectedBook = await this.openBookSuggestModal(searchedBooks);
     const serviceProvider = factoryServiceProvider(this.settings);
-    return (await serviceProvider.getBookDetails?.(selectedBook)) ?? selectedBook;
+    const book = (await serviceProvider.getBookDetails?.(selectedBook)) ?? selectedBook;
+    const categories = asksCategory ? parseCategoryList(this.settings.categoryList) : [];
+    if (!categories.length) return book;
+    return applyCategory(book, await this.openCategorySuggestModal(categories, book.category));
   }
 
   private async saveCoverImage(book: Book) {
@@ -311,6 +316,7 @@ export default class BookSearchPlugin extends Plugin {
   async appendBookToNote(): Promise<void> {
     try {
       const { appendNotePath, appendTemplateFile } = this.settings;
+      const { fileNameFormat, frontmatter } = this.settings;
       if (!appendNotePath.trim()) {
         this.showNotice('Set the note to append to in the Book Search settings first.');
         return;
@@ -323,7 +329,11 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const found = await this.searchBookMetadata();
+      // The default line does not show a category.
+      const found = await this.searchBookMetadata(
+        undefined,
+        usesCategory(template, appendNotePath, fileNameFormat, frontmatter),
+      );
       const book = escapeTemplateTags(found);
       // Only a template that shows the saved cover needs the download.
       if (/localCoverImage/i.test(template)) await this.saveCoverImage(book);
@@ -411,6 +421,12 @@ export default class BookSearchPlugin extends Plugin {
       return new BookSuggestModal(this.app, this.settings.showCoverImageInSearch, books, (error, selectedBook) => {
         return error ? reject(error) : resolve(selectedBook);
       }).open();
+    });
+  }
+
+  async openCategorySuggestModal(categories: string[], current?: string): Promise<string | undefined> {
+    return new Promise(resolve => {
+      return new CategorySuggestModal(this.app, categories, current, option => resolve(option.category)).open();
     });
   }
 
