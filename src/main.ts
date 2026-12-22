@@ -58,7 +58,12 @@ export default class BookSearchPlugin extends Plugin {
     this.addCommand({
       id: 'open-book-search-modal-to-insert',
       name: 'Insert the metadata',
-      callback: () => this.insertMetadata(),
+      checkCallback: checking => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!view || !view.file) return false;
+        if (!checking) void this.insertMetadata();
+        return true;
+      },
     });
 
     this.addCommand({
@@ -76,8 +81,6 @@ export default class BookSearchPlugin extends Plugin {
     // This adds a settings tab so the user can configure various aspects of the plugin
     this.settingTab = new BookSearchSettingTab(this.app, this);
     this.addSettingTab(this.settingTab);
-
-    console.log(`Book Search: version ${this.manifest.version} (requires obsidian ${this.manifest.minAppVersion})`);
   }
 
   showNotice(message: unknown) {

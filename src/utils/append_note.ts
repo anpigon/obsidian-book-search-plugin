@@ -50,12 +50,6 @@ export async function appendToNote(app: App, target: string | TFile, block: stri
   if (created) return file;
 
   // `process` reads and writes in one step, so a change made during the search is not lost.
-  if (typeof app.vault.process === 'function') {
-    await app.vault.process(file, text => appendBlock(text, block));
-  } else {
-    // Obsidian older than 1.1.0. Only the new text is written, so a change made in between is kept.
-    const text = await app.vault.read(file);
-    await app.vault.append(file, appendBlock(text, block).slice(text.length));
-  }
+  await app.vault.process(file, text => appendBlock(text, block));
   return file;
 }

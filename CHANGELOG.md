@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.15.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.15.0...0.15.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* resolve the errors of the community directory review ([82a93a9](https://github.com/anpigon/obsidian-book-search-plugin/commit/82a93a98a074c37cfb0b2e302acc7a03517d3690))
+
 ## [0.15.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.14.0...0.15.0) (2026-12-22)
 
 

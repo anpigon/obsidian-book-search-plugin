@@ -78,15 +78,12 @@ export class BookSearchSettingTab extends PluginSettingTab {
   }
 
   private createGeneralSettings(containerEl) {
-    this.createHeader('General Settings', containerEl);
     this.createFileLocationSetting(containerEl);
     this.createFileNameFormatSetting(containerEl);
   }
 
-  private createHeader(title, containerEl) {
-    const header = document.createDocumentFragment();
-    header.createEl('h2', { text: title });
-    return new Setting(containerEl).setHeading().setName(header);
+  private createHeader(title: string, containerEl: HTMLElement) {
+    return new Setting(containerEl).setName(title).setHeading();
   }
 
   private createFileLocationSetting(containerEl) {
@@ -128,7 +125,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
             this.plugin.settings.fileNameFormat = newValue?.trim();
             this.plugin.saveSettings();
 
-            newFileNameHint.innerHTML = replaceDateInString(newValue) || '{{title}} - {{author}}';
+            newFileNameHint.setText(replaceDateInString(newValue) || '{{title}} - {{author}}');
           });
       });
     containerEl
@@ -142,7 +139,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     const templateFileDesc = document.createDocumentFragment();
     templateFileDesc.createDiv({ text: 'Files will be available as templates.' });
     templateFileDesc.createEl('a', {
-      text: 'Example Template',
+      text: 'Example template',
       href: `${docUrl}#example-template`,
     });
     new Setting(containerEl)
@@ -182,7 +179,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
   }
 
   private createAppendSettings(containerEl: HTMLElement) {
-    this.createHeader('Append to Note Settings', containerEl);
+    this.createHeader('Append to note', containerEl);
     new Setting(containerEl)
       .setName('Note to append to')
       .setDesc(
@@ -232,38 +229,28 @@ export class BookSearchSettingTab extends PluginSettingTab {
     this.createAppendSettings(containerEl);
 
     // Service Provider
-    // eslint-disable-next-line prefer-const
-    let preferredLocaleDropdownSetting: Setting;
-    // eslint-disable-next-line prefer-const
-    let coverImageEdgeCurlToggleSetting: Setting;
-    // eslint-disable-next-line prefer-const
-    let askForLocaleSetting: Setting;
+    const providerRows: { locale?: Setting; edgeCurl?: Setting; askForLocale?: Setting } = {};
     const hideServiceProviderExtraSettingDropdown = () => {
-      if (preferredLocaleDropdownSetting !== undefined) {
-        preferredLocaleDropdownSetting.settingEl.addClass('book-search-plugin__hide');
-      }
+      providerRows.locale?.settingEl.addClass('book-search-plugin__hide');
     };
     const showServiceProviderExtraSettingDropdown = () => {
-      if (preferredLocaleDropdownSetting !== undefined) {
-        preferredLocaleDropdownSetting.settingEl.removeClass('book-search-plugin__hide');
-      }
+      providerRows.locale?.settingEl.removeClass('book-search-plugin__hide');
     };
     const hideCoverImageEdgeCurlToggle = () => {
-      if (coverImageEdgeCurlToggleSetting !== undefined) {
-        coverImageEdgeCurlToggleSetting.settingEl.addClass('book-search-plugin__hide');
-      }
+      providerRows.edgeCurl?.settingEl.addClass('book-search-plugin__hide');
     };
     const showCoverImageEdgeCurlToggle = () => {
-      if (coverImageEdgeCurlToggleSetting !== undefined) {
-        coverImageEdgeCurlToggleSetting.settingEl.removeClass('book-search-plugin__hide');
-      }
+      providerRows.edgeCurl?.settingEl.removeClass('book-search-plugin__hide');
     };
 
     const toggleServiceProviderExtraSettings = (
       serviceProvider: ServiceProvider = this.plugin.settings?.serviceProvider,
     ) => {
       // The per-search locale prompt only applies to providers that use a locale.
-      askForLocaleSetting?.settingEl.toggleClass('book-search-plugin__hide', !providerUsesLocale(serviceProvider));
+      providerRows.askForLocale?.settingEl.toggleClass(
+        'book-search-plugin__hide',
+        !providerUsesLocale(serviceProvider),
+      );
       if (serviceProvider === ServiceProvider.kakao) {
         hideServiceProviderExtraSettingDropdown();
         hideCoverImageEdgeCurlToggle();
@@ -276,7 +263,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       }
     };
     new Setting(containerEl)
-      .setName('Service Provider')
+      .setName('Service provider')
       .setDesc(
         'Choose the service provider you want to use to search your books. Open Library works without an API key; Google Books requires one.',
       )
@@ -295,12 +282,12 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
     toggleServiceProviderExtraSettings();
 
-    preferredLocaleDropdownSetting = new Setting(containerEl)
+    providerRows.locale = new Setting(containerEl)
       .setName('Preferred locale')
       .setDesc('Sets the preferred locale to use when searching for books.')
       .addDropdown(dropDown => {
         const defaultLocale = window.moment.locale();
-        dropDown.addOption(defaultLocale, `${languages[defaultLocale] || defaultLocale} (Default Locale)`);
+        dropDown.addOption(defaultLocale, `${languages[defaultLocale] || defaultLocale} (Default locale)`);
         window.moment.locales().forEach(locale => {
           const localeName = languages[locale];
           if (localeName && locale !== defaultLocale) dropDown.addOption(locale, localeName);
@@ -316,7 +303,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName('Open New Book Note')
+      .setName('Open new book note')
       .setDesc('Enable or disable the automatic opening of the note on creation.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.openPageOnCompletion).onChange(async value => {
@@ -326,7 +313,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Use Selected Text as Search Query')
+      .setName('Use selected text as search query')
       .setDesc('Fill the search box with the text selected in the editor.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.useSelectionAsQuery).onChange(async value => {
@@ -336,7 +323,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Show Cover Images in Search')
+      .setName('Show cover images in search')
       .setDesc('Toggle to show or hide cover images in the search results.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.showCoverImageInSearch).onChange(async value => {
@@ -346,8 +333,8 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     // A toggle whether or not to ask for the locale every time a search is made
-    askForLocaleSetting = new Setting(containerEl)
-      .setName('Ask for Locale')
+    providerRows.askForLocale = new Setting(containerEl)
+      .setName('Ask for locale')
       .setDesc('Toggle to enable or disable asking for the locale every time a search is made.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.askForLocale).onChange(async value => {
@@ -356,8 +343,8 @@ export class BookSearchSettingTab extends PluginSettingTab {
         }),
       );
 
-    coverImageEdgeCurlToggleSetting = new Setting(containerEl)
-      .setName('Enable Cover Image Edge Curl Effect')
+    providerRows.edgeCurl = new Setting(containerEl)
+      .setName('Enable cover image edge curl effect')
       .setDesc('Toggle to show or hide page curl effect in cover images.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.enableCoverImageEdgeCurl).onChange(async value => {
@@ -370,7 +357,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     toggleServiceProviderExtraSettings();
 
     new Setting(containerEl)
-      .setName('Enable Cover Image Save')
+      .setName('Enable cover image save')
       .setDesc('Toggle to enable or disable saving cover images in notes.')
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.enableCoverImageSave).onChange(async value => {
@@ -380,7 +367,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Cover Image Path')
+      .setName('Cover image path')
       .setDesc('Specify the path where cover images should be saved.')
       .addSearch(cb => {
         try {
@@ -397,7 +384,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
 
     // Kakao API Settings
-    this.createHeader('Kakao API Settings', containerEl);
+    this.createHeader('Kakao API', containerEl);
     const kakaoDesc = document.createDocumentFragment();
     kakaoDesc.createDiv({
       text: 'Needed for the "kakao" service provider. Create an app in Kakao Developers and copy its REST API key. Do not share your key with anyone.',
@@ -407,7 +394,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     let kakaoKeyEdited = false;
     let kakaoKeyInput: TextComponent | undefined;
     new Setting(containerEl)
-      .setName('Kakao REST API Key')
+      .setName('Kakao REST API key')
       .setDesc(kakaoDesc)
       .addText(text => {
         kakaoKeyInput = text;
@@ -418,7 +405,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
         });
       })
       .addButton(button => {
-        button.setButtonText('Save Key').onClick(async () => {
+        button.setButtonText('Save key').onClick(async () => {
           // The field is cleared after saving, so an untouched field must not overwrite the saved key.
           if (!kakaoKeyEdited) {
             new Notice('Enter a key first');
@@ -429,43 +416,41 @@ export class BookSearchSettingTab extends PluginSettingTab {
           tempKakaoKey = '';
           kakaoKeyEdited = false;
           kakaoKeyInput?.setValue('');
-          new Notice('Kakao API key Saved');
+          new Notice('Kakao API key saved');
         });
       });
     new Setting(containerEl)
-      .setName('Kakao Status Check')
+      .setName('Kakao status check')
       .setDesc('Sends a real request to Kakao to check whether your saved REST API key works.')
       .addButton(button => {
-        button.setButtonText('API Check').onClick(async () => {
+        button.setButtonText('API check').onClick(async () => {
           button.setDisabled(true).setButtonText('Checking...');
           try {
             const { message } = await KakaoBooksApi.checkConnection(this.plugin.settings.kakaoApiKey);
             new Notice(message, 10000);
           } finally {
-            button.setDisabled(false).setButtonText('API Check');
+            button.setDisabled(false).setButtonText('API check');
           }
         });
       });
 
     // Google API Settings
-    this.createHeader('Google API Settings', containerEl);
+    this.createHeader('Google API', containerEl);
     new Setting(containerEl)
-      .setName('Description About Google API Settings')
-      .setDesc(
-        '**WARNING** please use this field after you must understand Google Cloud API, such as API key security.',
-      );
+      .setName('About the Google API key')
+      .setDesc('Make sure you understand Google Cloud API key security before you use this field.');
 
     new Setting(containerEl)
-      .setName('Status Check')
+      .setName('Status check')
       .setDesc('Sends a real request to Google Books to check whether your saved API key works.')
       .addButton(button => {
-        button.setButtonText('API Check').onClick(async () => {
+        button.setButtonText('API check').onClick(async () => {
           button.setDisabled(true).setButtonText('Checking...');
           try {
             const { message } = await GoogleBooksApi.checkConnection(this.plugin.settings.apiKey);
             new Notice(message, 10000);
           } finally {
-            button.setDisabled(false).setButtonText('API Check');
+            button.setDisabled(false).setButtonText('API check');
           }
         });
       });
@@ -481,7 +466,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     let googleKeyEdited = false;
     let googleKeyInput: TextComponent | undefined;
     new Setting(containerEl)
-      .setName('Set API Key')
+      .setName('Set API key')
       .setDesc(googleAPISetDesc)
       .addText(text => {
         googleKeyInput = text;
@@ -492,7 +477,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
         });
       })
       .addButton(button => {
-        button.setButtonText('Save Key').onClick(async () => {
+        button.setButtonText('Save key').onClick(async () => {
           // The field is cleared after saving, so an untouched field must not overwrite the saved key.
           if (!googleKeyEdited) {
             new Notice('Enter a key first');
@@ -503,7 +488,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
           tempKeyValue = '';
           googleKeyEdited = false;
           googleKeyInput?.setValue('');
-          new Notice('API key Saved');
+          new Notice('API key saved');
         });
       });
   }

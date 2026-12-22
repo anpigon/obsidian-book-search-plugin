@@ -50,7 +50,7 @@ By default, this feature is **disabled** to maintain a clean, text-focused searc
 To activate cover images in your search results:
 
 1. Go to the plugin settings.
-2. Find the **"Show Cover Images in Search"** option.
+2. Find the **"Show cover images in search"** option.
 3. Switch the toggle to **on** to enable cover images.
 
 #### CSS Styling for Cover Images
@@ -93,7 +93,7 @@ For those who enable this feature, we've added CSS styling to ensure that cover 
 
 ### 2. Search for books by keywords.
 
-If you select text in the editor before running a command, the search box is filled with it, so you can edit it and then search. You can turn this off with the "Use Selected Text as Search Query" setting.
+If you select text in the editor before running a command, the search box is filled with it, so you can edit it and then search. You can turn this off with the "Use selected text as search query" setting.
 
 <img width="600" src="https://user-images.githubusercontent.com/3969643/161973979-51f642c9-626a-4015-a7e9-dfdbe6ec2cbc.png">
 
@@ -167,8 +167,8 @@ Kakao book search needs your own REST API key. It is free (the Daum search API a
 
 1. Sign in to [Kakao Developers](https://developers.kakao.com) and create an app (**My Application > Add application**).
 2. Open the app's **App keys** page and copy the **REST API key** (not the JavaScript, Native app or Admin key).
-3. In Obsidian, open the plugin settings, set **Service Provider** to `kakao`, paste the key under **Kakao API Settings > Kakao REST API Key** and press **Save Key**.
-4. Press **API Check** to send a real request and confirm the key works.
+3. In Obsidian, open the plugin settings, set **Service provider** to `kakao`, paste the key under **Kakao API > Kakao REST API key** and press **Save key**.
+4. Press **API check** to send a real request and confirm the key works.
 
 Do not share your REST API key with anyone and do not post it publicly (for example in an issue or a screenshot). The key is stored in the plugin's `data.json` inside your vault, so exclude it from public sync or backups if you share your vault.
 
@@ -212,7 +212,7 @@ updated: {{DATE:YYYY-MM-DD HH:mm:ss}}
 %% To use an image URL from the server, use the following syntax: %%
 <%* if ("{{coverUrl}}" !== "") { tR += `![cover|150]({{coverUrl}})` } %>
 
-%% To save images locally, enable the 'Enable Cover Image Save' option in the settings and enter as follows: %%
+%% To save images locally, enable the 'Enable cover image save' option in the settings and enter as follows: %%
 <%* if ("{{localCoverImage}}" !== "") { tR += `![[{{localCoverImage}}|150]]` } %>
 
 # {{title}}
@@ -390,8 +390,8 @@ Here's how to create and use one:
 - Enable the Books API for your project using the [Books API page](https://console.cloud.google.com/apis/library/books.googleapis.com)
 - Create an API key for your Google Cloud project using the [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials) page
 - To limit the security risks of losing that key, you can edit it, and click on "Restrict key" under "API restrictions", then select only the "Books API" API
-- Add the API key to the settings of the Book Search plugin, under "Set API Key"
-- Once added, click on "Save", then "API Check"
+- Add the API key to the settings of the Book Search plugin, under "Set API key"
+- Once added, click on "Save key", then "API check"
 
 ### About "Request failed, status 503" errors
 
@@ -404,7 +404,7 @@ The plugin automatically retries temporary server errors (502, 503 and 504) a fe
 
 ## License
 
-[Obsidian Book Search Plugin](https://github.com/anpigon/obsidian-book-search-plugin) is licensed under the GNU AGPLv3 license. Refer to [LICENSE](https://github.com/SilentVoid13/Templater/blob/master/LICENSE.TXT) for more information.
+[Obsidian Book Search Plugin](https://github.com/anpigon/obsidian-book-search-plugin) is licensed under the MIT License. Refer to [LICENSE](LICENSE.txt) for more information.
 
 <br>
 

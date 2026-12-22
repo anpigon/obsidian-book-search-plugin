@@ -9,7 +9,7 @@ const KAKAO_APP_URL = 'https://developers.kakao.com/console/app';
 export function describeKakaoBooksError(status: number): string {
   switch (status) {
     case 401:
-      return '카카오가 요청을 인증하지 못했습니다. 설정(Kakao API Settings)의 REST API 키가 맞는지 확인하세요. 앱 키 중 "REST API 키"여야 합니다. / Kakao did not authorize the request. Check that the REST API key in the plugin settings is correct (it must be the REST API key, not another app key).';
+      return '카카오가 요청을 인증하지 못했습니다. 설정(Kakao API)의 REST API 키가 맞는지 확인하세요. 앱 키 중 "REST API 키"여야 합니다. / Kakao did not authorize the request. Check that the REST API key in the plugin settings is correct (it must be the REST API key, not another app key).';
     case 400:
       return '요청이 올바르지 않습니다. 검색어를 확인하세요. / The request was rejected. Check your search query.';
     case 403:
@@ -24,7 +24,7 @@ export function describeKakaoBooksError(status: number): string {
 }
 
 export const KAKAO_MISSING_KEY_MESSAGE =
-  '카카오 REST API 키를 설정해 주세요. 카카오 디벨로퍼스에서 앱을 만들면 발급됩니다. / Set your Kakao REST API key in the plugin settings (Kakao API Settings).';
+  '카카오 REST API 키를 설정해 주세요. 카카오 디벨로퍼스에서 앱을 만들면 발급됩니다. / Set your Kakao REST API key in the plugin settings (Kakao API).';
 
 export class KakaoBooksApi implements BaseBooksApiImpl {
   private static readonly PAGE_SIZE = 50;

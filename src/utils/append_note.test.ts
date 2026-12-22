@@ -8,7 +8,7 @@ jest.mock('@settings/settings', () => jest.fn());
 const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank Herbert'], publishDate: '1965' };
 
 // A vault that keeps notes in a map.
-function fakeApp(initial: Record<string, string> = {}, { withProcess = true } = {}) {
+function fakeApp(initial: Record<string, string> = {}) {
   const notes = new Map(Object.entries(initial));
   const folders = new Set<string>();
   const file = (path: string) => ({ path, extension: 'md' });
@@ -26,10 +26,8 @@ function fakeApp(initial: Record<string, string> = {}, { withProcess = true } = 
     }),
     read: async ({ path }: { path: string }) => notes.get(path) as string,
     append: async ({ path }: { path: string }, data: string) => void notes.set(path, notes.get(path) + data),
-    process: withProcess
-      ? async ({ path }: { path: string }, fn: (text: string) => string) =>
-          void notes.set(path, fn(notes.get(path) as string))
-      : undefined,
+    process: async ({ path }: { path: string }, fn: (text: string) => string) =>
+      void notes.set(path, fn(notes.get(path) as string)),
   };
   return { app: { vault } as unknown as App, notes, folders, vault };
 }
@@ -86,8 +84,8 @@ describe('appendToNote', () => {
     expect([...folders]).toEqual(['Lists', 'Lists/Books']);
   });
 
-  it.each([true, false])('keeps what the note already has (vault.process: %p)', async withProcess => {
-    const { app, notes, vault } = fakeApp({ 'Antilibrary.md': '---\na: 1\n---\n- a' }, { withProcess });
+  it('keeps what the note already has', async () => {
+    const { app, notes, vault } = fakeApp({ 'Antilibrary.md': '---\na: 1\n---\n- a' });
     await appendToNote(app, 'Antilibrary.md', '- b');
     await appendToNote(app, 'Antilibrary.md', '- c');
     expect(notes.get('Antilibrary.md')).toEqual('---\na: 1\n---\n- a\n- b\n- c\n');
@@ -117,8 +115,8 @@ describe('appendToNote', () => {
     expect(notes.get('Antilibrary.md')).toEqual('- a\n- b\n');
   });
 
-  it.each([true, false])('keeps both of two appends made at once (vault.process: %p)', async withProcess => {
-    const { app, notes } = fakeApp({ 'a.md': '- a\n' }, { withProcess });
+  it('keeps both of two appends made at once', async () => {
+    const { app, notes } = fakeApp({ 'a.md': '- a\n' });
     await Promise.all([appendToNote(app, 'a.md', '- b'), appendToNote(app, 'a.md', '- c')]);
     expect(notes.get('a.md')).toEqual('- a\n- b\n- c\n');
   });
