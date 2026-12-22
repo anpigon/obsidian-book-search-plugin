@@ -1,7 +1,7 @@
 import { Editor, MarkdownFileInfo, MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
-import { escapeTemplateTags as escapeBookData } from '@utils/escape_template_tags';
+import { escapeTemplateTags } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
 import { CursorJumper } from '@utils/cursor_jumper';
@@ -16,7 +16,7 @@ import {
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
 import { createCursorInsertion, createMetadataInsertions, stripFrontmatter } from '@utils/frontmatter';
-import { escapeTemplateTags, takeCursorMarker } from '@utils/insert_helpers';
+import { takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
@@ -119,7 +119,7 @@ export default class BookSearchPlugin extends Plugin {
         // Book data goes into the note without a template here, so merge an escaped copy. The user's own
         // front matter is left as written.
         const merged = applyDefaultFrontMatter(
-          escapeBookData(book),
+          escapeTemplateTags(book),
           replacedVariableFrontmatter,
           defaultFrontmatterKeyType,
         );
