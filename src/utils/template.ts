@@ -88,10 +88,30 @@ export function getFunctionConstructor(): typeof Function {
   }
 }
 
+interface TemplaterSettings {
+  trigger_on_file_creation?: boolean;
+}
+
+interface TemplaterEngine {
+  overwrite_file_commands: (file: TFile) => unknown;
+  create_running_config: (templateFile: TFile | undefined, targetFile: TFile, mode: number) => unknown;
+  parse_template: (config: unknown, content: string) => string;
+}
+
+interface TemplaterPlugin {
+  settings: TemplaterSettings;
+  templater: TemplaterEngine;
+}
+
+function getTemplaterPlugin(app: App): TemplaterPlugin | undefined {
+  return (app as unknown as { plugins?: { plugins?: Record<string, unknown> } }).plugins?.plugins?.[
+    'templater-obsidian'
+  ] as TemplaterPlugin | undefined;
+}
+
 export async function useTemplaterPluginInFile(app: App, file: TFile) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const templater = (app as any).plugins.plugins['templater-obsidian'];
-  if (templater && !templater?.settings['trigger_on_file_creation']) {
+  const templater = getTemplaterPlugin(app);
+  if (templater && !templater.settings.trigger_on_file_creation) {
     await templater.templater.overwrite_file_commands(file);
   }
 }
@@ -104,9 +124,8 @@ export async function parseWithTemplater(
   targetFile: TFile,
   content: string,
 ): Promise<string> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const templater = (app as any).plugins.plugins['templater-obsidian']?.templater;
-  if (typeof templater?.parse_template !== 'function' || typeof templater.create_running_config !== 'function') {
+  const templater = getTemplaterPlugin(app)?.templater;
+  if (typeof templater?.parse_template !== 'function' || typeof templater?.create_running_config !== 'function') {
     return content;
   }
   const templateFile = app.metadataCache.getFirstLinkpathDest(normalizePath(templatePath), '') ?? undefined;
