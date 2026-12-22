@@ -95,7 +95,7 @@ interface TemplaterSettings {
 interface TemplaterEngine {
   overwrite_file_commands: (file: TFile) => unknown;
   create_running_config: (templateFile: TFile | undefined, targetFile: TFile, mode: number) => unknown;
-  parse_template: (config: unknown, content: string) => string;
+  parse_template: (config: unknown, content: string) => string | Promise<string>;
 }
 
 interface TemplaterPlugin {
