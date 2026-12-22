@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.16.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.15.1...0.16.0) (2026-12-22)
+
+
+### Features
+
+* choose a category from your own list ([31ab2b1](https://github.com/anpigon/obsidian-book-search-plugin/commit/31ab2b1cc0a29671b16e4e91de69a0a3fb6cf605)), closes [#125](https://github.com/anpigon/obsidian-book-search-plugin/issues/125)
+* follow the Obsidian plugin guidelines in the UI and release ([7ad3a89](https://github.com/anpigon/obsidian-book-search-plugin/commit/7ad3a8901a73659adae9dfe817f6fb553e4eaefc))
+
+
+### Bug Fixes
+
+* ask for a category only when a variable uses it ([1ee40c4](https://github.com/anpigon/obsidian-book-search-plugin/commit/1ee40c4c9846e17d67a078118b6f5d0a8c7991a2)), closes [#125](https://github.com/anpigon/obsidian-book-search-plugin/issues/125)
+* require Obsidian 1.4.0, the version createFolder is documented for ([2e7f802](https://github.com/anpigon/obsidian-book-search-plugin/commit/2e7f802a7f8e5ac3b6468b6ac58822f6ecc21bba))
+
+
+### Docs
+
+* name the plugin's author in the license ([b057330](https://github.com/anpigon/obsidian-book-search-plugin/commit/b05733044c8491237ed3bb87fabf4e2f0d9142db))
+* state the MIT license in the README ([51d9571](https://github.com/anpigon/obsidian-book-search-plugin/commit/51d9571dcf530cba46f036a0f91fb7f1581fa16f))
+
 ### [0.15.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.15.0...0.15.1) (2026-12-22)
 
 
