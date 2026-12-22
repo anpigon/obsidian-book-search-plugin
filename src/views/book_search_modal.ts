@@ -48,7 +48,7 @@ export class BookSearchModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    contentEl.createEl('h2', { text: 'Search Book' });
+    this.titleEl.setText('Search book');
     const { serviceProvider, askForLocale } = this.plugin.settings;
     if (askForLocale && [ServiceProvider.google, ServiceProvider.openlibrary].includes(serviceProvider))
       this.renderSelectLocale();

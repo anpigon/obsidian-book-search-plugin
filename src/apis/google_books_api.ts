@@ -9,7 +9,7 @@ const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
 const HIGH_RES_COVER_ZOOM = 3;
 
 export const GOOGLE_KEY_REQUIRED_MESSAGE =
-  'Google Books no longer allows searches without an API key. Add your own key in the plugin settings (Google API Settings), or switch the service provider to Open Library (no key needed) or Kakao (needs a free Kakao key).';
+  'Google Books no longer allows searches without an API key. Add your own key in the plugin settings (Google API), or switch the service provider to Open Library (no key needed) or Kakao (needs a free Kakao key).';
 
 // Google refuses a search because no API key is set.
 export class GoogleKeyRequiredError extends Error {
