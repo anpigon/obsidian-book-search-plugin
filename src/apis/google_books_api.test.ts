@@ -100,6 +100,11 @@ describe('Book creation', () => {
     expect(book.previewLink).toEqual(volumeInfo.previewLink);
   });
 
+  it('Language and rating', () => {
+    expect(book.language).toEqual('en');
+    expect(book.rating).toEqual(4);
+  });
+
   it('ISBN 10', () => {
     expect(book.isbn10).toEqual(volumeInfo.industryIdentifiers[0].identifier);
   });
@@ -129,6 +134,11 @@ describe('Book creation with missing optional fields (#101)', () => {
   it('keeps array defaults instead of undefined', () => {
     expect(book.authors).toEqual([]);
     expect(book.categories).toEqual([]);
+  });
+
+  it('omits language and rating', () => {
+    expect(book).not.toHaveProperty('language');
+    expect(book).not.toHaveProperty('rating');
   });
 
   it('keeps string defaults instead of undefined', () => {

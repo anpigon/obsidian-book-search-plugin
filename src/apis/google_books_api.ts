@@ -131,6 +131,8 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
       description: item.description,
       link: item.canonicalVolumeLink || item.infoLink,
       previewLink: item.previewLink,
+      language: item.language || undefined,
+      rating: item.averageRating || undefined,
     };
   }
 
