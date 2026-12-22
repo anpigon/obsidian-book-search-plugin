@@ -118,13 +118,14 @@ function hashPath(path: string) {
 export function makeCoverImageName(book: Book, folder: string, fileNameFormat?: string, extension = 'jpg') {
   const { subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
   const fileName = makeNameOrDefault(book, nameFormat, extension);
-  // Different books can share a citation key, and a second note with that name is refused only after its
-  // cover has been saved. Tag the image with the book itself, so it cannot replace the first book's cover.
-  const usesCiteKey = /{{citekey}}/i.test(nameFormat ?? '');
-  if (!usesCiteKey && !folder.includes('{{') && !subfolders.length) return fileName;
+  // A name without the title, such as `{{citekey}}` or `{{dewey}}`, is easily shared by different books, and a
+  // second note with that name is refused only after its cover has been saved. Tag the image with the book
+  // itself, so it cannot replace the first book's cover.
+  const sharedName = !!nameFormat && !/{{title}}/i.test(nameFormat);
+  if (!sharedName && !folder.includes('{{') && !subfolders.length) return fileName;
 
   const tagged = [makeNotePath(book, folder, fileNameFormat)];
-  if (usesCiteKey) tagged.push(book.title, book.isbn13 ?? '', book.isbn10 ?? '', book.publisher ?? '');
+  if (sharedName) tagged.push(book.title, book.isbn13 ?? '', book.isbn10 ?? '', book.publisher ?? '');
   const baseName = truncateFileName(fileName.slice(0, -(extension.length + 1)), MAX_FILE_NAME_BYTES - 9);
   return `${baseName} ${hashPath(tagged.join('\n'))}.${extension}`;
 }

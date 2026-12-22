@@ -239,6 +239,12 @@ describe('Open Library first publication year and Dewey number (#104 #97)', () =
     expect((await select({})).dewey).toEqual('813.54');
   });
 
+  it('ignores numbers that are not in a list', async () => {
+    const ddc = '813.54' as unknown as string[];
+    expect(api.createBookItem({ ...work, ddc })).not.toHaveProperty('dewey');
+    expect((await select({ dewey_decimal_class: '823' })).dewey).toEqual('813.54');
+  });
+
   it('omits missing fields', () => {
     const book = api.createBookItem({ key: '/works/OL1W', title: 'Bare' });
     expect(book).not.toHaveProperty('firstPublishYear');

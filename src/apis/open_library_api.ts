@@ -42,19 +42,20 @@ const MARC_TO_ISO_LANGUAGE: Record<string, string> = {
 };
 
 // Catalog records add marks and suffixes, such as "813/.54" or "515.15 s", or hold "[Fic]" instead of a number
-function parseDewey(value?: string): string | undefined {
-  return value?.replace(/[/']/g, '').match(/^\s*(\d{3}(\.\d+)?)/)?.[1];
+function parseDewey(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return value.replace(/[/']/g, '').match(/^\s*(\d{3}(\.\d+)?)/)?.[1];
+}
+
+// The records are user edited, so a value of an unexpected shape is ignored instead of failing the search
+function parseDeweyList(values: unknown): string[] {
+  return Array.isArray(values) ? values.map(parseDewey).filter((number): number is string => !!number) : [];
 }
 
 // A work collects the numbers of every edition, translations included, and its sort value can be any of them
 // (891.433, Hindi fiction, for "Harry Potter"). It is only used when all of them are in the same class.
 function getWorkDewey({ ddc, ddc_sort }: OpenLibraryWork): string | undefined {
-  const classes = new Set(
-    ddc
-      ?.map(parseDewey)
-      .filter(Boolean)
-      .map(number => number?.slice(0, 3)),
-  );
+  const classes = new Set(parseDeweyList(ddc).map(number => number.slice(0, 3)));
   return classes.size === 1 ? parseDewey(ddc_sort) : undefined;
 }
 
@@ -141,7 +142,7 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     const [description, edition] = await Promise.all([this.getWorkDescription(book), this.getEdition(book)]);
     const asin = edition?.identifiers?.amazon?.[0];
     // The number of the chosen edition is more exact than the one from the search, which covers the work
-    const dewey = edition?.dewey_decimal_class?.map(parseDewey).find(Boolean);
+    const dewey = parseDeweyList(edition?.dewey_decimal_class)[0];
     if (description === undefined && !asin && !dewey) return book;
     return {
       ...book,
