@@ -398,7 +398,7 @@ The plugin automatically retries temporary server errors (502, 503 and 504) a fe
 
 ## License
 
-[Obsidian Book Search Plugin](https://github.com/anpigon/obsidian-book-search-plugin) is licensed under the GNU AGPLv3 license. Refer to [LICENSE](https://github.com/SilentVoid13/Templater/blob/master/LICENSE.TXT) for more information.
+[Obsidian Book Search Plugin](https://github.com/anpigon/obsidian-book-search-plugin) is licensed under the MIT License. Refer to [LICENSE](LICENSE.txt) for more information.
 
 <br>
 
