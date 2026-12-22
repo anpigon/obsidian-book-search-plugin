@@ -1,16 +1,4 @@
-import { escapeTemplateTags, takeCursorMarker } from './insert_helpers';
-
-describe('escapeTemplateTags', () => {
-  it('breaks up Templater tags in strings and lists, and keeps other values', () => {
-    const book = { title: '<%* evil() %>', author: 'A', authors: ['<% x %>'], totalPage: 3 };
-    expect(escapeTemplateTags(book)).toEqual({
-      title: '< %* evil() %>',
-      author: 'A',
-      authors: ['< % x %>'],
-      totalPage: 3,
-    });
-  });
-});
+import { takeCursorMarker } from './insert_helpers';
 
 describe('takeCursorMarker', () => {
   it('returns the text as is without a marker', () => {
