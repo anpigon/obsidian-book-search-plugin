@@ -111,6 +111,19 @@ Run the command "Insert book at cursor" while editing a note, for example a read
 
 <br>
 
+### Append books to one note
+
+Set **Note to append to** in the settings, then run the command **Append book to note**. The book is added on a new line at the end of that note, and existing text is not changed. The note and its folders are created if they do not exist.
+
+- One list for all books: `Antilibrary`
+- The daily note: `Daily/{{DATE:YYYY-MM-DD}}`, with the folder and date format of your daily notes. A daily note created this way does not get the daily note template.
+
+The name can also use the template variables, such as `Authors/{{author}}`. By default the added line is `- [[{{title}}]] by {{author}}`. To change it, choose an **Append template file**. Its frontmatter is left out, so for a Dataview table use inline fields, for example:
+
+```
+- [[{{title}}]] by {{author}} [status:: unread] [year:: {{publishYear}}]
+```
+
 ## How to use settings
 
 <img width="700"  src="https://user-images.githubusercontent.com/3969643/184919550-68eff0e4-2b02-41bb-8f17-30a5354359a3.png">

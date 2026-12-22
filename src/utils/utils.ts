@@ -104,6 +104,17 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
   return [...folders, ...subfolders, fileName].filter(isPathSegment).join('/');
 }
 
+// The vault path of the note that books are appended to, or '' when the setting names no note. Date variables
+// are filled in first, so `{{DATE:YYYY/MM}}` creates folders. Literal names are kept as typed, so that an
+// existing note is found, and only what the book variables render is sanitized.
+export function makeAppendNotePath(book: Book, setting: string): string {
+  const segments = splitPath(replaceDateInString(setting.trim().replace(/\.md$/i, ''))).filter(isPathSegment);
+  const rendered = segments.map(segment => renderFolderSegment(book, segment));
+  // Without a name of its own the note must not take the name of its folder.
+  if (!isPathSegment(rendered[rendered.length - 1] ?? '')) return '';
+  return `${rendered.filter(isPathSegment).join('/')}.md`;
+}
+
 // FNV-1a: a short, stable tag for a note path.
 function hashPath(path: string) {
   let hash = 0x811c9dc5;
