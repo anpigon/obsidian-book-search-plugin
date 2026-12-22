@@ -177,7 +177,7 @@ describe('KakaoBooksApi.checkConnection', () => {
 describe('Kakao fields it does not provide', () => {
   it('leaves the newer variables out', () => {
     const book = new KakaoBooksApi('key').createBookItem({ title: '소년이 온다' });
-    for (const key of ['language', 'format', 'series', 'seriesNumber', 'rating', 'asin']) {
+    for (const key of ['language', 'format', 'series', 'seriesNumber', 'rating', 'asin', 'firstPublishYear', 'dewey']) {
       expect(book).not.toHaveProperty(key);
     }
   });

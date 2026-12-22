@@ -273,6 +273,8 @@ Please find here a definition of the possible variables to be used in your templ
 | rating          | Average rating given by the service, from Google Books or Open Library. It is not your own rating.                                                 |
 | asin            | Amazon ID of the edition. Provided by Open Library, which has it for only a small share of editions.                                               |
 | citekey         | Short citation key from the first author, year and title, such as `smith2020deep`. Usable in the file name.                                        |
+| firstPublishYear | Year the work was first published, while `publishYear` is that of this edition. Provided by Open Library.                                           |
+| dewey            | Dewey Decimal number, such as `813.54`, of the edition, or of the work when its editions agree. Provided by Open Library, often empty. Its `.` is removed in file and folder names.                           |
 
 <br>
 

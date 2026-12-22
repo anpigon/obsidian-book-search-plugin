@@ -16,6 +16,8 @@ export interface OpenLibraryWork {
   cover_i?: number;
   subject?: string[];
   ratings_average?: number;
+  ddc?: string[]; // Dewey numbers of all editions
+  ddc_sort?: string; // the one of them used for sorting
   series_name?: string[];
   series_position?: string[];
   editions?: {
@@ -39,6 +41,7 @@ export interface OpenLibraryEdition {
 
 export interface OpenLibraryEditionDetails {
   identifiers?: { amazon?: string[] };
+  dewey_decimal_class?: string[];
 }
 
 export interface OpenLibraryWorkDetails {
