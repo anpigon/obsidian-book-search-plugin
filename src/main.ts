@@ -99,10 +99,20 @@ export default class BookSearchPlugin extends Plugin {
     } else {
       let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
       if (useDefaultFrontmatter) {
-        replacedVariableFrontmatter = toStringFrontMatter(
-          // Book data goes in without a template here, so escape the result.
-          escapeBookData(applyDefaultFrontMatter(book, replacedVariableFrontmatter, defaultFrontmatterKeyType)),
+        // Book data goes into the note without a template here, so merge an escaped copy. The user's own
+        // front matter is left as written.
+        const merged = applyDefaultFrontMatter(
+          escapeBookData(book),
+          replacedVariableFrontmatter,
+          defaultFrontmatterKeyType,
         );
+        // Merge into the book too, without escaping: file names can use the merged values.
+        applyDefaultFrontMatter(
+          book,
+          replaceVariableSyntax(book, frontmatter, { forNote: false }),
+          defaultFrontmatterKeyType,
+        );
+        replacedVariableFrontmatter = toStringFrontMatter(merged);
       }
       const replacedVariableContent = replaceVariableSyntax(book, content);
       contentBody += replacedVariableFrontmatter

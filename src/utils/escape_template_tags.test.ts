@@ -43,6 +43,16 @@ describe('replaceVariableSyntax with untrusted values', () => {
     );
   });
 
+  it('does not treat a division after `}` as a regex', () => {
+    const data = book({ title: 'A & B' });
+    expect(replaceVariableSyntax(data, '<%= {} / 2 %> / "{{title}}"')).toBe('<%= {} / 2 %> / "A & B"');
+  });
+
+  it('replaces custom keys and keeps other unknown text', () => {
+    const data = { ...book(), 'my-key': 'v' } as Book;
+    expect(replaceVariableSyntax(data, '{{my-key}} {{DATE:YYYY}} {{ author }}')).toBe('v {{DATE:YYYY}} {{ author }}');
+  });
+
   it('keeps the README cover example working with an apostrophe in the values', () => {
     const data = book({ coverUrl: "https://x.test/it's.jpg?a=1&b=2" });
     const rendered = replaceVariableSyntax(data, '<%* if ("{{coverUrl}}" !== "") { tR += `![c]({{coverUrl}})` } %>');

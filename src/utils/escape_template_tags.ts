@@ -46,7 +46,7 @@ export function escapeScriptValue(value: string): string {
 export function findScriptRanges(template: string): [number, number][] {
   const patterns = [
     /<%[\s\S]*?(?:%>|$)/g,
-    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|[(,=:[!&|?;{}]\s*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/[\\\n])+\/|[\s\S])*?(?:%>|$)/g,
+    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|[(,=:[!&|?;{]\s*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/[\\\n])+\/|[\s\S])*?(?:%>|$)/g,
   ];
   return patterns.flatMap(pattern =>
     [...template.matchAll(pattern)].map(match => {

@@ -171,9 +171,11 @@ export function replaceVariableSyntax(book: Book, text: string, { forNote = true
   const scripts = findScriptRanges(text);
   const pieces: Piece[] = [];
   let end = 0;
-  for (const match of text.matchAll(/{{(\w+)}}/g)) {
+  for (const match of text.matchAll(/{{([^{}]+)}}/g)) {
     const start = match.index ?? 0;
-    const value = values.get(match[1].toLowerCase()) ?? '';
+    // Legacy front matter can add keys such as `my-key`. Other unknown text, like `{{DATE:...}}`, is kept.
+    const value = values.get(match[1].toLowerCase()) ?? (/^\w+$/.test(match[1]) ? '' : undefined);
+    if (value === undefined) continue;
     const inScript = forNote && scripts.some(([from, to]) => start > from && start < to);
     pieces.push({ text: text.slice(end, start) });
     let inserted = value;
