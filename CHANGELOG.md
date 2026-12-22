@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.14.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.13.1...0.14.0) (2026-12-22)
+
+
+### Features
+
+* add firstPublishYear and dewey template variables ([fb179cc](https://github.com/anpigon/obsidian-book-search-plugin/commit/fb179cc54db5a213b6b38fece31a0524cdbc657c))
+
+
+### Bug Fixes
+
+* keep covers apart for shared file names and ignore odd Dewey values ([b7c82be](https://github.com/anpigon/obsidian-book-search-plugin/commit/b7c82be49cded509fbf09ee3d0c799c67c7efefe))
+
 ### [0.13.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.13.0...0.13.1) (2026-12-22)
 
 
