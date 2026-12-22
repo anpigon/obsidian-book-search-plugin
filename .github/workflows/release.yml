@@ -12,9 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v7
@@ -47,6 +45,30 @@ jobs:
       - name: Build
         id: build
         run: pnpm build
+
+      - name: Upload plugin files
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin
+          path: |
+            main.js
+            manifest.json
+            styles.css
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download plugin files
+        uses: actions/download-artifact@v8
+        with:
+          name: plugin
 
       - name: Generate artifact attestation
         uses: actions/attest@v4
