@@ -1,6 +1,7 @@
 import { MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
+import { escapeTemplateTags as escapeBookData } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
 import { CursorJumper } from '@utils/cursor_jumper';
@@ -23,7 +24,6 @@ import {
   toStringFrontMatter,
 } from '@utils/utils';
 import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
-import { escapeTemplateTags as escapeBookData } from '@utils/escape_template_tags';
 
 export default class BookSearchPlugin extends Plugin {
   settings: BookSearchPluginSettings;
