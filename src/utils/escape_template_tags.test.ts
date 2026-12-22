@@ -48,6 +48,11 @@ describe('replaceVariableSyntax with untrusted values', () => {
     expect(replaceVariableSyntax(data, '<%= {} / 2 %> / "{{title}}"')).toBe('<%= {} / 2 %> / "A & B"');
   });
 
+  it.each(['<%* // a ` here %>', '<%* /* a ` here */ %>'])('ignores a backtick in the comment of %s', block => {
+    const data = book({ title: 'A & B' });
+    expect(replaceVariableSyntax(data, `${block} {{title}} \``)).toBe(`${block} A & B \``);
+  });
+
   it('replaces custom keys and keeps other unknown text', () => {
     const data = { ...book(), 'my-key': 'v' } as Book;
     expect(replaceVariableSyntax(data, '{{my-key}} {{DATE:YYYY}} {{ author }}')).toBe('v {{DATE:YYYY}} {{ author }}');

@@ -42,11 +42,12 @@ export function escapeScriptValue(value: string): string {
 }
 
 // The ranges of a template that are script blocks. An unclosed `<%` runs to the end. The second pattern also
-// covers blocks with `%>` inside a string; it steps over regex literals, so a quote in one does not start a string.
+// covers blocks with `%>` inside a string; it steps over comments and regex
+// literals, so a quote in one does not start a string.
 export function findScriptRanges(template: string): [number, number][] {
   const patterns = [
     /<%[\s\S]*?(?:%>|$)/g,
-    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|[(,=:[!&|?;{]\s*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/[\\\n])+\/|[\s\S])*?(?:%>|$)/g,
+    /<%(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|\/\/[^\n]*?(?=\n|%>)|\/\*[\s\S]*?\*\/|[(,=:[!&|?;{]\s*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/[\\\n])+\/|[\s\S])*?(?:%>|$)/g,
   ];
   return patterns.flatMap(pattern =>
     [...template.matchAll(pattern)].map(match => {
