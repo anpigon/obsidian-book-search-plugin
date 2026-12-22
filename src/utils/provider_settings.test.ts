@@ -1,5 +1,5 @@
 import { ServiceProvider } from '@src/constants';
-import { providerUsesLocale } from './provider_settings';
+import { providerUsesLocale, resolveServiceProvider } from './provider_settings';
 
 describe('providerUsesLocale', () => {
   it('is true for Google and Open Library', () => {
@@ -9,5 +9,19 @@ describe('providerUsesLocale', () => {
 
   it('is false for Kakao', () => {
     expect(providerUsesLocale(ServiceProvider.kakao)).toBe(false);
+  });
+});
+
+describe('resolveServiceProvider', () => {
+  it.each([null, undefined, {}])('gives new users Open Library (%p)', saved => {
+    expect(resolveServiceProvider(saved)).toBe(ServiceProvider.openlibrary);
+  });
+
+  it.each(Object.values(ServiceProvider))('keeps a saved %s provider', serviceProvider => {
+    expect(resolveServiceProvider({ serviceProvider })).toBe(serviceProvider);
+  });
+
+  it('keeps Google for saved settings that have a Google key but no provider', () => {
+    expect(resolveServiceProvider({ apiKey: 'abc' })).toBe(ServiceProvider.google);
   });
 });

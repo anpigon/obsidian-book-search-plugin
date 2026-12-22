@@ -48,7 +48,7 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   useDefaultFrontmatter: true,
   defaultFrontmatterKeyType: DefaultFrontmatterKeyType.camelCase,
   templateFile: '',
-  serviceProvider: ServiceProvider.google,
+  serviceProvider: ServiceProvider.openlibrary,
   kakaoApiKey: '',
   localePreference: 'default',
   apiKey: '',
@@ -210,13 +210,15 @@ export class BookSearchSettingTab extends PluginSettingTab {
     };
     new Setting(containerEl)
       .setName('Service Provider')
-      .setDesc('Choose the service provider you want to use to search your books.')
+      .setDesc(
+        'Choose the service provider you want to use to search your books. Open Library works without an API key; Google Books requires one.',
+      )
       .setClass('book-search-plugin__settings--service_provider')
       .addDropdown(dropDown => {
         dropDown.addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`);
         dropDown.addOption(ServiceProvider.kakao, `${ServiceProvider.kakao} (Korean)`);
         dropDown.addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`);
-        dropDown.setValue(this.plugin.settings?.serviceProvider ?? ServiceProvider.google);
+        dropDown.setValue(this.plugin.settings?.serviceProvider ?? DEFAULT_SETTINGS.serviceProvider);
         dropDown.onChange(async value => {
           const newValue = value as ServiceProvider;
           toggleServiceProviderExtraSettings(newValue);
@@ -388,7 +390,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Status Check')
-      .setDesc('Sends a real request to Google Books to check whether your API key (or anonymous access) works.')
+      .setDesc('Sends a real request to Google Books to check whether your saved API key works.')
       .addButton(button => {
         button.setButtonText('API Check').onClick(async () => {
           button.setDisabled(true).setButtonText('Checking...');
@@ -402,7 +404,9 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
 
     const googleAPISetDesc = document.createDocumentFragment();
-    googleAPISetDesc.createDiv({ text: 'Set your Books API key.' });
+    googleAPISetDesc.createDiv({
+      text: 'Set your Books API key. Google Books does not allow searches without one.',
+    });
     googleAPISetDesc.createDiv({
       text: 'For security reason, saved API key is not shown in this textarea after saved.',
     });

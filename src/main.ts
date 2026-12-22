@@ -1,6 +1,9 @@
 import { Editor, MarkdownFileInfo, MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
+import { GoogleKeyRequiredError } from '@apis/google_books_api';
+import { ServiceProvider } from '@src/constants';
+import { resolveServiceProvider } from '@utils/provider_settings';
 import { escapeTemplateTags } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
@@ -66,10 +69,23 @@ export default class BookSearchPlugin extends Plugin {
 
   showNotice(message: unknown) {
     try {
+      if (message instanceof GoogleKeyRequiredError) return this.showGoogleKeyNotice(message);
       new Notice(message?.toString());
     } catch {
       // eslint-disable
     }
+  }
+
+  // Offers the way out that needs no setup. The provider only changes when the button is pressed.
+  private showGoogleKeyNotice(error: GoogleKeyRequiredError) {
+    const content = document.createDocumentFragment();
+    content.createDiv({ text: error.message });
+    content.createEl('button', { text: 'Switch to Open Library' }).addEventListener('click', async () => {
+      this.settings.serviceProvider = ServiceProvider.openlibrary;
+      await this.saveSettings();
+      new Notice('Service provider switched to Open Library. Search again.');
+    });
+    new Notice(content, 30000);
   }
 
   // The text selected in the active editor, as a search query. Reading view is skipped, because the
@@ -310,7 +326,9 @@ export default class BookSearchPlugin extends Plugin {
   }
 
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const saved = await this.loadData();
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    this.settings.serviceProvider = resolveServiceProvider(saved);
     // Naver support was removed (its API ended): map a stored 'naver' provider to Kakao (when a key is set) or Google.
     if (migrateAwayFromNaver(this.settings)) {
       await this.saveSettings();

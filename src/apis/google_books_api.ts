@@ -8,13 +8,23 @@ const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
 // Google's search results only carry the zoom=1 thumbnail (~128 px wide). zoom=3 is ~575 px wide.
 const HIGH_RES_COVER_ZOOM = 3;
 
+export const GOOGLE_KEY_REQUIRED_MESSAGE =
+  'Google Books no longer allows searches without an API key. Add your own key in the plugin settings (Google API Settings), or switch the service provider to Open Library (no key needed) or Kakao (needs a free Kakao key).';
+
+// Google refuses a search because no API key is set.
+export class GoogleKeyRequiredError extends Error {
+  constructor(status: number) {
+    super(`Request failed, status ${status}. ${GOOGLE_KEY_REQUIRED_MESSAGE}`);
+    this.name = 'GoogleKeyRequiredError';
+  }
+}
+
 // Explains what a failed Google Books request usually means and what to do about it.
 export function describeGoogleBooksError(status: number, hasApiKey: boolean): string {
+  if (!hasApiKey && (status === 429 || status === 403)) return GOOGLE_KEY_REQUIRED_MESSAGE;
   switch (status) {
     case 429:
-      return hasApiKey
-        ? 'The request quota for your API key has been exceeded. Try again later, or switch the service provider to Open Library in the plugin settings.'
-        : 'The shared daily quota for requests without an API key has been used up. Set your own Google Books API key in the plugin settings (Google API Settings), or switch the service provider to Open Library.';
+      return 'The request quota for your API key has been exceeded. Try again later, or switch the service provider to Open Library in the plugin settings.';
     case 400:
     case 403:
       return hasApiKey
@@ -81,6 +91,9 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
     } catch (error) {
       console.warn(error);
       if (error instanceof ApiRequestError) {
+        if (!this.apiKey && (error.status === 429 || error.status === 403)) {
+          throw new GoogleKeyRequiredError(error.status);
+        }
         throw new Error(`${error.message}. ${describeGoogleBooksError(error.status, !!this.apiKey)}`);
       }
       throw error;
