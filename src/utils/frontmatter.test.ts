@@ -1,4 +1,4 @@
-import { applyInsertions, createCursorInsertion, createMetadataInsertions } from './frontmatter';
+import { applyInsertions, createCursorInsertion, createMetadataInsertions, stripFrontmatter } from './frontmatter';
 
 const rendered = '---\ntitle: Cosmos\nauthor: Carl Sagan\ntags:\n  - book\n  - science\n---\n# Cosmos';
 const merge = (note: string, contents = rendered) => applyInsertions(note, createMetadataInsertions(note, contents));
@@ -61,12 +61,13 @@ describe('createCursorInsertion (#67)', () => {
     expect(insert(note, '- Cosmos\n', at)).toBe('# List\n\n- Cosmos\nold text\n');
   });
 
-  it('leaves out the frontmatter and the blank lines after it', () => {
-    expect(insert(note, '\n---\ntitle: Cosmos\n---\n\n## Cosmos\n', at)).toBe('# List\n\n## Cosmos\nold text\n');
+  it('leaves out the frontmatter and the blank lines around it', () => {
+    expect(stripFrontmatter('\n---\ntitle: Cosmos\n---\n\n## Cosmos\n')).toBe('## Cosmos\n');
+    expect(stripFrontmatter('## Cosmos\n---\n')).toBe('## Cosmos\n---\n');
   });
 
-  it('returns null when the template is frontmatter only or empty', () => {
-    expect(createCursorInsertion(note, '---\ntitle: Cosmos\n---\n', at, at)).toBeNull();
+  it('returns null when there is nothing to insert', () => {
+    expect(createCursorInsertion(note, stripFrontmatter('---\ntitle: Cosmos\n---\n'), at, at)).toBeNull();
     expect(createCursorInsertion(note, '', at, at)).toBeNull();
   });
 

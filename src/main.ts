@@ -14,7 +14,7 @@ import {
   parseWithTemplater,
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
-import { createCursorInsertion, createMetadataInsertions } from '@utils/frontmatter';
+import { createCursorInsertion, createMetadataInsertions, stripFrontmatter } from '@utils/frontmatter';
 import { escapeTemplateTags, takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
@@ -189,18 +189,23 @@ export default class BookSearchPlugin extends Plugin {
 
       const book = escapeTemplateTags(await this.searchBookMetadata());
       const { templateFile } = this.settings;
-      let renderedContents = await this.getRenderedContents(book);
+      const renderedContents = await this.getRenderedContents(book);
+      // Only the body goes into the note, so Templater does not see the frontmatter either.
+      let body = stripFrontmatter(renderedContents);
+      const hadFrontmatter = body !== renderedContents;
 
       // Check before Templater runs: its `tp.file` commands change files, which undo does not revert.
       const noteChanged = () => view.file !== file;
       const noteChangedMessage = 'The note changed during the search, so nothing was inserted.';
       const noBodyMessage = 'Nothing to insert: the template has no text below the frontmatter.';
       if (noteChanged()) return this.showNotice(noteChangedMessage);
-      if (!createCursorInsertion('', renderedContents, 0, 0)) return this.showNotice(noBodyMessage);
+      if (!body.trim()) return this.showNotice(noBodyMessage);
 
-      if (renderedContents.includes('<%')) {
+      if (body.includes('<%')) {
         try {
-          renderedContents = await parseWithTemplater(this.app, templateFile, file, renderedContents);
+          body = await parseWithTemplater(this.app, templateFile, file, body);
+          // A script above the frontmatter hides it until Templater has run.
+          if (!hadFrontmatter) body = stripFrontmatter(body);
         } catch (err) {
           console.warn(err);
           this.showNotice(`Templater could not process the template: ${err}`);
@@ -211,12 +216,14 @@ export default class BookSearchPlugin extends Plugin {
       // Read the selection only now, after everything that takes time.
       const insertion = createCursorInsertion(
         editor.getValue(),
-        renderedContents,
+        body,
         editor.posToOffset(editor.getCursor('from')),
         editor.posToOffset(editor.getCursor('to')),
       );
       if (!insertion) return this.showNotice(noBodyMessage);
       const { text, offset } = takeCursorMarker(insertion.text);
+      // A body that was only a cursor marker must not delete the selection.
+      if (!text.trim()) return this.showNotice(noBodyMessage);
       editor.setSelection(editor.offsetToPos(insertion.from), editor.offsetToPos(insertion.to));
       editor.replaceSelection(text);
       if (offset !== null) editor.setCursor(editor.offsetToPos(insertion.from + offset));

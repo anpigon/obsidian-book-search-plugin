@@ -75,20 +75,21 @@ export function createMetadataInsertions(noteText: string, renderedContents: str
   return insertions;
 }
 
-/**
- * Works out the edit that inserts the body of the rendered template at the selection `from`-`to` of a note.
- *
- * The template's frontmatter is left out, so no frontmatter block ends up in the middle of a note. The edit never
- * touches the note's own frontmatter: a selection inside it is moved to the start of the note body.
- * Returns null when the template has no body.
- */
-export function createCursorInsertion(noteText: string, renderedContents: string, from: number, to: number) {
+// Drops the frontmatter at the top of a rendered template, and the blank lines around it.
+export function stripFrontmatter(renderedContents: string): string {
   // Blank lines before the opening `---` would hide the frontmatter (e.g. left behind by a Templater script).
   const rendered = renderedContents.replace(/^(?:[ \t]*\r?\n)+/, '');
-  const renderedFrontmatter = findFrontmatter(rendered);
-  const body = renderedFrontmatter
-    ? rendered.slice(renderedFrontmatter.bodyStart).replace(/^(?:[ \t]*\r?\n)+/, '')
-    : rendered;
+  const frontmatter = findFrontmatter(rendered);
+  return frontmatter ? rendered.slice(frontmatter.bodyStart).replace(/^(?:[ \t]*\r?\n)+/, '') : renderedContents;
+}
+
+/**
+ * Works out the edit that inserts `body` (a template without its frontmatter) at the selection `from`-`to` of a note.
+ *
+ * The edit never touches the note's own frontmatter: a selection inside it is moved to the start of the note body.
+ * Returns null when there is nothing to insert.
+ */
+export function createCursorInsertion(noteText: string, body: string, from: number, to: number) {
   if (body.trim() === '') return null;
 
   const bodyStart = findFrontmatter(noteText)?.bodyStart ?? 0;
