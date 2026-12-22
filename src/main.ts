@@ -32,6 +32,7 @@ import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 import { selectionToQuery } from '@utils/selection_query';
 
 export default class BookSearchPlugin extends Plugin {
+  private settingTab: BookSearchSettingTab;
   settings: BookSearchPluginSettings;
 
   async onload() {
@@ -62,7 +63,8 @@ export default class BookSearchPlugin extends Plugin {
     });
 
     // This adds a settings tab so the user can configure various aspects of the plugin
-    this.addSettingTab(new BookSearchSettingTab(this.app, this));
+    this.settingTab = new BookSearchSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
 
     console.log(`Book Search: version ${this.manifest.version} (requires obsidian ${this.manifest.minAppVersion})`);
   }
@@ -81,9 +83,18 @@ export default class BookSearchPlugin extends Plugin {
     const content = document.createDocumentFragment();
     content.createDiv({ text: error.message });
     content.createEl('button', { text: 'Switch to Open Library' }).addEventListener('click', async () => {
+      const previous = this.settings.serviceProvider;
       this.settings.serviceProvider = ServiceProvider.openlibrary;
-      await this.saveSettings();
-      new Notice('Service provider switched to Open Library. Search again.');
+      try {
+        await this.saveSettings();
+        new Notice('Service provider switched to Open Library. Search again.');
+      } catch (err) {
+        console.warn(err);
+        this.settings.serviceProvider = previous;
+        new Notice('Could not save the setting. Choose Open Library in the plugin settings.');
+      }
+      // The notice stays up while settings are opened, so an open tab has to show the new provider.
+      if (this.settingTab.containerEl.isShown()) this.settingTab.display();
     });
     new Notice(content, 30000);
   }
