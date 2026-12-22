@@ -1,7 +1,7 @@
 import { ensureFolderExists } from '@utils/folder';
 import type { App, TFile } from 'obsidian';
 
-export const DEFAULT_APPEND_TEMPLATE = '- [[{{title}}]] by {{author}}';
+export const DEFAULT_APPEND_TEMPLATE = '- [[{{noteName}}]]';
 
 // Adds `block` on a new line at the end of `text`. Nothing that is already there changes.
 export function appendBlock(text: string, block: string): string {

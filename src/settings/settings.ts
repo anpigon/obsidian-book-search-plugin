@@ -183,7 +183,9 @@ export class BookSearchSettingTab extends PluginSettingTab {
       });
     new Setting(containerEl)
       .setName('Append template file')
-      .setDesc(`Text added for each book. When empty: ${DEFAULT_APPEND_TEMPLATE}`)
+      .setDesc(
+        `Text added for each book. When empty: ${DEFAULT_APPEND_TEMPLATE}. {{noteName}} is the file name of the book note; a {{title}} link breaks when the file name format differs from the title.`,
+      )
       .addSearch(cb => {
         try {
           new FileSuggest(this.app, cb.inputEl);

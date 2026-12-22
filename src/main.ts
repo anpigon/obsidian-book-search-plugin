@@ -24,6 +24,7 @@ import { takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
+  makeNoteName,
   makeAppendNotePath,
   makeCoverImageName,
   makeNotePath,
@@ -132,12 +133,18 @@ export default class BookSearchPlugin extends Plugin {
     book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
   }
 
-  private renderTemplate(book: Book, templateContents: string) {
-    const replacedVariable = replaceVariableSyntax(book, applyTemplateTransformations(templateContents));
+  // `source` is the book without escaped template tags, so that `{{noteName}}` matches the real file name.
+  private renderVariables(book: Book, text: string, source: Book, forNote = true) {
+    const noteName = makeNoteName(source, this.settings.fileNameFormat);
+    return replaceVariableSyntax(book, text, { forNote, noteName });
+  }
+
+  private renderTemplate(book: Book, templateContents: string, source = book) {
+    const replacedVariable = this.renderVariables(book, applyTemplateTransformations(templateContents), source);
     return executeInlineScriptsTemplates(book, replacedVariable);
   }
 
-  async getRenderedContents(book: Book) {
+  async getRenderedContents(book: Book, source = book) {
     const {
       templateFile,
       useDefaultFrontmatter,
@@ -151,9 +158,9 @@ export default class BookSearchPlugin extends Plugin {
     await this.saveCoverImage(book);
 
     if (templateFile) {
-      contentBody += this.renderTemplate(book, await getTemplateContents(this.app, templateFile));
+      contentBody += this.renderTemplate(book, await getTemplateContents(this.app, templateFile), source);
     } else {
-      let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
+      let replacedVariableFrontmatter = this.renderVariables(book, frontmatter, source); // @deprecated
       if (useDefaultFrontmatter) {
         // Book data goes into the note without a template here, so merge an escaped copy. The user's own
         // front matter is left as written.
@@ -165,12 +172,12 @@ export default class BookSearchPlugin extends Plugin {
         // Merge into the book too, without escaping: file names can use the merged values.
         applyDefaultFrontMatter(
           book,
-          replaceVariableSyntax(book, frontmatter, { forNote: false }),
+          this.renderVariables(book, frontmatter, source, false),
           defaultFrontmatterKeyType,
         );
         replacedVariableFrontmatter = toStringFrontMatter(merged);
       }
-      const replacedVariableContent = replaceVariableSyntax(book, content);
+      const replacedVariableContent = this.renderVariables(book, content, source);
       contentBody += replacedVariableFrontmatter
         ? `---\n${replacedVariableFrontmatter}\n---\n${replacedVariableContent}`
         : replacedVariableContent;
@@ -259,9 +266,10 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const book = escapeTemplateTags(await this.searchBookMetadata());
+      const found = await this.searchBookMetadata();
+      const book = escapeTemplateTags(found);
       const { templateFile } = this.settings;
-      const renderedContents = await this.getRenderedContents(book);
+      const renderedContents = await this.getRenderedContents(book, found);
       // Only the body goes into the note, so Templater does not see the frontmatter either.
       let body = stripFrontmatter(renderedContents);
       const hadFrontmatter = body !== renderedContents;
@@ -313,7 +321,8 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const book = escapeTemplateTags(await this.searchBookMetadata());
+      const found = await this.searchBookMetadata();
+      const book = escapeTemplateTags(found);
       // Only a template that shows the saved cover needs the download.
       if (template.includes('localCoverImage')) await this.saveCoverImage(book);
       const path = normalizePath(makeAppendNotePath(book, appendNotePath) || '/');
@@ -322,7 +331,7 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const rendered = this.renderTemplate(book, template);
+      const rendered = this.renderTemplate(book, template, found);
       let body = stripFrontmatter(rendered);
       const emptyMessage = 'Nothing to append: the template has no text below the frontmatter.';
       if (body.trim() && body.includes('<%')) {

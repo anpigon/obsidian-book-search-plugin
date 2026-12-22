@@ -1,6 +1,6 @@
 import { Book } from '@models/book.model';
 import { appendBlock, appendToNote, getOrCreateNote, DEFAULT_APPEND_TEMPLATE } from './append_note';
-import { makeAppendNotePath, replaceVariableSyntax } from './utils';
+import { makeAppendNotePath, makeNoteName, replaceVariableSyntax } from './utils';
 import type { App } from 'obsidian';
 
 jest.mock('@settings/settings', () => jest.fn());
@@ -42,7 +42,8 @@ describe('appendBlock', () => {
   });
 
   it('writes the default line', () => {
-    expect(replaceVariableSyntax(book, DEFAULT_APPEND_TEMPLATE)).toEqual('- [[Dune]] by Frank Herbert');
+    const noteName = makeNoteName(book);
+    expect(replaceVariableSyntax(book, DEFAULT_APPEND_TEMPLATE, { noteName })).toEqual('- [[Dune - Frank Herbert]]');
   });
 });
 

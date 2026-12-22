@@ -118,10 +118,10 @@ Set **Note to append to** in the settings, then run the command **Append book to
 - One list for all books: `Antilibrary`
 - The daily note: `Daily/{{DATE:YYYY-MM-DD}}`, with the folder and date format of your daily notes. A daily note created this way does not get the daily note template.
 
-The name can also use the template variables, such as `Authors/{{author}}`. By default the added line is `- [[{{title}}]] by {{author}}`. To change it, choose an **Append template file**. Its frontmatter is left out, so for a Dataview table use inline fields, for example:
+The name can also use the template variables, such as `Authors/{{author}}`. By default the added line is `- [[{{noteName}}]]`, a link to the book note: `{{noteName}}` is the file name the plugin gives that note with your current file name format. A `[[{{title}}]]` link breaks when the file name format differs from the title. To change it, choose an **Append template file**. Its frontmatter is left out, so for a Dataview table use inline fields, for example:
 
 ```
-- [[{{title}}]] by {{author}} [status:: unread] [year:: {{publishYear}}]
+- [[{{noteName}}]] by {{author}} [status:: unread] [year:: {{publishYear}}]
 ```
 
 ## How to use settings
@@ -286,6 +286,7 @@ Please find here a definition of the possible variables to be used in your templ
 | rating          | Average rating given by the service, from Google Books or Open Library. It is not your own rating.                                                 |
 | asin            | Amazon ID of the edition. Provided by Open Library, which has it for only a small share of editions.                                               |
 | citekey         | Short citation key from the first author, year and title, such as `smith2020deep`. Usable in the file name.                                        |
+| noteName        | File name of the book note with the current file name format, without folders or `.md`. Use it in links, such as `[[{{noteName}}]]`.               |
 | firstPublishYear | Year the work was first published, while `publishYear` is that of this edition. Provided by Open Library.                                           |
 | dewey            | Dewey Decimal number, such as `813.54`, of the edition, or of the work when its editions agree. Provided by Open Library, often empty. Its `.` is removed in file and folder names.                           |
 

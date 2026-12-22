@@ -8,8 +8,13 @@ export const NUMBER_REGEX = /^-?[0-9]*$/;
 export const DATE_REGEX = /{{DATE(\+-?[0-9]+)?}}/;
 export const DATE_REGEX_FORMATTED = /{{DATE:([^}\n\r+]*)(\+-?[0-9]+)?}}/;
 
+// `[ ] # ^ |` would break a `[[wikilink]]` to the file, so none of them may stay in a file name.
 export function replaceIllegalFileNameCharactersInString(text: string) {
-  return text.replace(/[\\#%&{}/*<>$":@.?|]/g, '').replace(/\s+/g, ' ');
+  return text
+    .replace(/\[/g, '(')
+    .replace(/\]/g, ')')
+    .replace(/[\\#%&{}/*<>$":@.?|^]/g, '')
+    .replace(/\s+/g, ' ');
 }
 
 export function isISBN(str: string) {
@@ -104,6 +109,12 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
   return [...folders, ...subfolders, fileName].filter(isPathSegment).join('/');
 }
 
+// The name, without folders or `.md`, of the note created for this book. It is what `{{noteName}}` renders to.
+export function makeNoteName(book: Book, fileNameFormat?: string): string {
+  const path = makeNotePath(book, '', fileNameFormat);
+  return path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+}
+
 // The vault path of the note that books are appended to, or '' when the setting names no note. Date variables
 // are filled in first, so `{{DATE:YYYY/MM}}` creates folders. Literal names are kept as typed, so that an
 // existing note is found, and only what the book variables render is sanitized.
@@ -176,14 +187,19 @@ export function getPublishYear(publishDate?: string): string {
 // Replaces `{{key}}` with the book value in one pass, so text inside a value is never expanded again. Values are
 // escaped where the template puts them in a `<% %>` script block. Unknown variables are removed.
 // File and folder names pass `forNote: false`: they are sanitized afterwards and never run.
-export function replaceVariableSyntax(book: Book, text: string, { forNote = true } = {}): string {
+// `noteName` is given for note contents only. File names are rendered without it, so a format cannot refer to itself.
+export function replaceVariableSyntax(
+  book: Book,
+  text: string,
+  { forNote = true, noteName }: { forNote?: boolean; noteName?: string } = {},
+): string {
   if (!text?.trim()) {
     return '';
   }
 
   const values = new Map<string, string>();
   const publishYear = getPublishYear(book.publishDate);
-  const computed = { publishYear, citekey: makeCiteKey(book, publishYear) };
+  const computed = { publishYear, citekey: makeCiteKey(book, publishYear), noteName };
   for (const [key, val = ''] of Object.entries({ ...book, ...computed })) {
     if (!values.has(key.toLowerCase())) values.set(key.toLowerCase(), String(val));
   }
