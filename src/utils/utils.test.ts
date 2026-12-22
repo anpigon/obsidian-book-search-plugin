@@ -195,6 +195,23 @@ describe('noteName', () => {
     expect(utils.replaceVariableSyntax(named, '[[{{noteName}}]]', { noteName })).toEqual(`[[${expected}]]`);
   });
 
+  it.each<[string, string, string]>([
+    ['Camel Case', '', 'Read-Dune'],
+    ['Snake Case', '', '-Dune'],
+    ['Camel Case', 'tpl.md', '-Dune'],
+  ])('follows the front matter merge of note creation (%s, template %p)', (keyType, templateFile, expected) => {
+    const settings = {
+      templateFile,
+      useDefaultFrontmatter: true,
+      defaultFrontmatterKeyType: keyType as never,
+      frontmatter: 'shelf: Read',
+      fileNameFormat: '{{shelf}}-{{title}}',
+    };
+    const found = { ...book };
+    expect(utils.makeLinkedNoteName(found, settings)).toEqual(expected);
+    expect(found).toEqual(book);
+  });
+
   it('is not added to the default front matter', () => {
     const frontMatter = utils.applyDefaultFrontMatter({ ...book }, {});
     expect(Object.keys(frontMatter)).not.toContain('noteName');

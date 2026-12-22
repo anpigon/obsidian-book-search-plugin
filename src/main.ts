@@ -24,7 +24,7 @@ import { takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
-  makeNoteName,
+  makeLinkedNoteName,
   makeAppendNotePath,
   makeCoverImageName,
   makeNotePath,
@@ -135,7 +135,8 @@ export default class BookSearchPlugin extends Plugin {
 
   // `source` is the book without escaped template tags, so that `{{noteName}}` matches the real file name.
   private renderVariables(book: Book, text: string, source: Book, forNote = true) {
-    const noteName = makeNoteName(source, this.settings.fileNameFormat);
+    const named = { ...source, localCoverImage: book.localCoverImage };
+    const noteName = makeLinkedNoteName(named, this.settings);
     return replaceVariableSyntax(book, text, { forNote, noteName });
   }
 
@@ -144,7 +145,8 @@ export default class BookSearchPlugin extends Plugin {
     return executeInlineScriptsTemplates(book, replacedVariable);
   }
 
-  async getRenderedContents(book: Book, source = book) {
+  // `source` is copied by default, because the front matter is merged into `book` below.
+  async getRenderedContents(book: Book, source: Book = { ...book }) {
     const {
       templateFile,
       useDefaultFrontmatter,

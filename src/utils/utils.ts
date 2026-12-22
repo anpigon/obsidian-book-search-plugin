@@ -1,5 +1,5 @@
 import { Book, FrontMatter } from '@models/book.model';
-import { DefaultFrontmatterKeyType } from '@settings/settings';
+import { BookSearchPluginSettings, DefaultFrontmatterKeyType } from '@settings/settings';
 import { makeCiteKey } from '@utils/citekey';
 import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
@@ -113,6 +113,24 @@ export function makeNotePath(book: Book, folder: string, fileNameFormat?: string
 export function makeNoteName(book: Book, fileNameFormat?: string): string {
   const path = makeNotePath(book, '', fileNameFormat);
   return path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+}
+
+// `makeNoteName` for a book as it came from the search. Without a template file, creating a note first merges the
+// front matter setting into the book, so the file name can use the merged values.
+export function makeLinkedNoteName(
+  book: Book,
+  settings: Pick<
+    BookSearchPluginSettings,
+    'templateFile' | 'useDefaultFrontmatter' | 'defaultFrontmatterKeyType' | 'frontmatter' | 'fileNameFormat'
+  >,
+): string {
+  const { templateFile, useDefaultFrontmatter, defaultFrontmatterKeyType, frontmatter, fileNameFormat } = settings;
+  const named = { ...book };
+  if (!templateFile && useDefaultFrontmatter) {
+    const rendered = replaceVariableSyntax(book, frontmatter, { forNote: false });
+    applyDefaultFrontMatter(named, rendered, defaultFrontmatterKeyType);
+  }
+  return makeNoteName(named, fileNameFormat);
 }
 
 // The vault path of the note that books are appended to, or '' when the setting names no note. Date variables
