@@ -2,7 +2,7 @@
 	"id": "obsidian-book-search-plugin",
 	"name": "Book Search",
 	"version": "0.15.1",
-	"minAppVersion": "1.2.3",
+	"minAppVersion": "1.4.0",
 	"description": "Helps you find books and create notes.",
 	"author": "anpigon",
 	"authorUrl": "https://github.com/anpigon",
