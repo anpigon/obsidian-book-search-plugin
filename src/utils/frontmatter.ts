@@ -75,6 +75,33 @@ export function createMetadataInsertions(noteText: string, renderedContents: str
   return insertions;
 }
 
+// Drops the frontmatter at the top of a rendered template, and the blank lines around it.
+export function stripFrontmatter(renderedContents: string): string {
+  // Blank lines before the opening `---` would hide the frontmatter (e.g. left behind by a Templater script).
+  const rendered = renderedContents.replace(/^(?:[ \t]*\r?\n)+/, '');
+  const frontmatter = findFrontmatter(rendered);
+  return frontmatter ? rendered.slice(frontmatter.bodyStart).replace(/^(?:[ \t]*\r?\n)+/, '') : renderedContents;
+}
+
+/**
+ * Works out the edit that inserts `body` (a template without its frontmatter) at the selection `from`-`to` of a note.
+ *
+ * The edit never touches the note's own frontmatter: a selection inside it is moved to the start of the note body.
+ * Returns null when there is nothing to insert.
+ */
+export function createCursorInsertion(noteText: string, body: string, from: number, to: number) {
+  if (body.trim() === '') return null;
+
+  const bodyStart = findFrontmatter(noteText)?.bodyStart ?? 0;
+  const start = Math.max(from, bodyStart);
+  // A note that ends right at the closing `---` needs a line break first.
+  const needsNewline = start > 0 && start === bodyStart && noteText[bodyStart - 1] !== '\n';
+  const end = Math.max(to, bodyStart);
+  // Rendered templates are trimmed, so a moved insertion needs a line break to stay off the note's next line.
+  const needsLineEnd = from < bodyStart && !body.endsWith('\n') && !/^(\r?\n|$)/.test(noteText.slice(end));
+  return { from: start, to: end, text: `${needsNewline ? '\n' : ''}${body}${needsLineEnd ? '\n' : ''}` };
+}
+
 export function applyInsertions(text: string, insertions: TextInsertion[]): string {
   return [...insertions]
     .sort((a, b) => b.offset - a.offset)

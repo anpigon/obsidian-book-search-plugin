@@ -105,6 +105,10 @@ If you select text in the editor before running a command, the search box is fil
 
 <img width="600" src="https://user-images.githubusercontent.com/3969643/161974593-1b7bfe69-cb9d-47d7-a43d-1d725295a122.png">
 
+### Insert a book into the current note
+
+Run the command "Insert book at cursor" while editing a note, for example a reading list. The template is rendered and inserted at the cursor, replacing any selected text. Its frontmatter is left out, so your template needs text below the frontmatter; to add the properties to a note, use "Insert the metadata". If the Templater plugin is installed, commands in the inserted text are run, so `tp.file` commands act on the current note.
+
 <br>
 
 ## How to use settings

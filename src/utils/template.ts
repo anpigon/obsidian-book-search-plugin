@@ -85,3 +85,22 @@ export async function useTemplaterPluginInFile(app: App, file: TFile) {
     await templater.templater.overwrite_file_commands(file);
   }
 }
+
+// Runs the Templater commands in `content` alone. `useTemplaterPluginInFile` rewrites a whole file, which would
+// also run commands in the text a note already has. Returns `content` as is when Templater is not installed.
+export async function parseWithTemplater(
+  app: App,
+  templatePath: string,
+  targetFile: TFile,
+  content: string,
+): Promise<string> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const templater = (app as any).plugins.plugins['templater-obsidian']?.templater;
+  if (typeof templater?.parse_template !== 'function' || typeof templater.create_running_config !== 'function') {
+    return content;
+  }
+  const templateFile = app.metadataCache.getFirstLinkpathDest(normalizePath(templatePath), '') ?? undefined;
+  const APPEND_ACTIVE_FILE = 1; // Templater's RunMode.AppendActiveFile
+  const config = templater.create_running_config(templateFile, targetFile, APPEND_ACTIVE_FILE);
+  return templater.parse_template(config, content);
+}
