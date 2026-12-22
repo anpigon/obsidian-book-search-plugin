@@ -161,6 +161,8 @@ By default, this option is turned off and can be activated in the plugin setting
 Upon enabling, you can designate a specific folder within your vault for storing these images, streamlining the management of book cover resources within your notes.
 To include these images in your notes, use the `{{localCoverImage}}` Templater variable.
 
+When you use a variable inside a `<% %>` script block, always put it inside quotes, for example `"{{title}}"`.
+
 ## Example template
 
 Please also find a definition of the variables used in this template below (see: [Template variables definitions](#template-variables-definitions)).

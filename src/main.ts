@@ -1,6 +1,7 @@
 import { Editor, MarkdownFileInfo, MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
+import { escapeTemplateTags as escapeBookData } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
 import { CursorJumper } from '@utils/cursor_jumper';
@@ -115,9 +116,20 @@ export default class BookSearchPlugin extends Plugin {
     } else {
       let replacedVariableFrontmatter = replaceVariableSyntax(book, frontmatter); // @deprecated
       if (useDefaultFrontmatter) {
-        replacedVariableFrontmatter = toStringFrontMatter(
-          applyDefaultFrontMatter(book, replacedVariableFrontmatter, defaultFrontmatterKeyType),
+        // Book data goes into the note without a template here, so merge an escaped copy. The user's own
+        // front matter is left as written.
+        const merged = applyDefaultFrontMatter(
+          escapeBookData(book),
+          replacedVariableFrontmatter,
+          defaultFrontmatterKeyType,
         );
+        // Merge into the book too, without escaping: file names can use the merged values.
+        applyDefaultFrontMatter(
+          book,
+          replaceVariableSyntax(book, frontmatter, { forNote: false }),
+          defaultFrontmatterKeyType,
+        );
+        replacedVariableFrontmatter = toStringFrontMatter(merged);
       }
       const replacedVariableContent = replaceVariableSyntax(book, content);
       contentBody += replacedVariableFrontmatter

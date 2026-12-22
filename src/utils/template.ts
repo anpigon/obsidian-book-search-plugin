@@ -1,4 +1,5 @@
 import { Book } from '@models/book.model';
+import { Piece, joinPieces } from '@utils/escape_template_tags';
 import { App, normalizePath, Notice, TFile } from 'obsidian';
 
 export async function getTemplateContents(app: App, templatePath: string | undefined): Promise<string> {
@@ -47,7 +48,13 @@ export function executeInlineScriptsTemplates(book: Book, text: string) {
   const commandRegex = /<%(?:=)(.+?)%>/g;
   const ctor = getFunctionConstructor();
   const matchedList = [...text.matchAll(commandRegex)];
-  return matchedList.reduce((result, [matched, script]) => {
+  const pieces: Piece[] = [];
+  let end = 0;
+  for (const match of matchedList) {
+    const [matched, script] = match;
+    const start = match.index ?? 0;
+    pieces.push({ text: text.slice(end, start) });
+    end = start + matched.length;
     try {
       const outputs = new ctor(
         [
@@ -57,12 +64,15 @@ export function executeInlineScriptsTemplates(book: Book, text: string) {
           'return JSON.stringify(output)',
         ].join(';'),
       )(book);
-      return result.replace(matched, () => outputs);
+      // The output can carry book data, and Templater reads the note afterwards.
+      pieces.push({ text: String(outputs).replace(/<%/g, '< %'), untrusted: true });
     } catch (err) {
       console.warn(err);
+      pieces.push({ text: matched });
     }
-    return result;
-  }, text);
+  }
+  pieces.push({ text: text.slice(end) });
+  return joinPieces(pieces);
 }
 
 export function getFunctionConstructor(): typeof Function {

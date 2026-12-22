@@ -1,5 +1,6 @@
 import { Book, FrontMatter } from '@models/book.model';
 import { DefaultFrontmatterKeyType } from '@settings/settings';
+import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
 // == Format Syntax == //
 export const NUMBER_REGEX = /^-?[0-9]*$/;
@@ -41,7 +42,7 @@ export function truncateFileName(name: string, maxBytes = MAX_FILE_NAME_BYTES) {
 export function makeFileName(book: Book, fileNameFormat?: string, extension = 'md') {
   let result;
   if (fileNameFormat) {
-    result = replaceVariableSyntax(book, replaceDateInString(fileNameFormat));
+    result = replaceVariableSyntax(book, replaceDateInString(fileNameFormat), { forNote: false });
   } else {
     result = !book.author ? book.title : `${book.title} - ${book.author}`;
   }
@@ -63,7 +64,9 @@ function renderFolderSegment(book: Book, segment: string) {
   if (!segment.includes('{{')) return segment;
 
   const rendered = segment.replace(/{{[^{}]*}}/g, variable =>
-    replaceIllegalFileNameCharactersInString(replaceVariableSyntax(book, replaceDateInString(variable))),
+    replaceIllegalFileNameCharactersInString(
+      replaceVariableSyntax(book, replaceDateInString(variable), { forNote: false }),
+    ),
   );
   // Also drop what is illegal in the literal text around the variables, and the trailing dots Windows rejects.
   return truncateFileName(rendered.replace(/[:*?"<>|]/g, '')).replace(/[. ]+$/, '');
@@ -76,7 +79,9 @@ function renderNoteParts(book: Book, folder: string, fileNameFormat = '') {
   const nameFormat = nameFormats.pop();
   const subfolders = nameFormats.map(format =>
     truncateFileName(
-      replaceIllegalFileNameCharactersInString(replaceVariableSyntax(book, replaceDateInString(format))),
+      replaceIllegalFileNameCharactersInString(
+        replaceVariableSyntax(book, replaceDateInString(format), { forNote: false }),
+      ),
     ),
   );
 
@@ -150,19 +155,37 @@ export function getPublishYear(publishDate?: string): string {
   return publishDate?.match(/\d{4}/)?.[0] ?? '';
 }
 
-export function replaceVariableSyntax(book: Book, text: string): string {
+// Replaces `{{key}}` with the book value in one pass, so text inside a value is never expanded again. Values are
+// escaped where the template puts them in a `<% %>` script block. Unknown variables are removed.
+// File and folder names pass `forNote: false`: they are sanitized afterwards and never run.
+export function replaceVariableSyntax(book: Book, text: string, { forNote = true } = {}): string {
   if (!text?.trim()) {
     return '';
   }
 
-  const entries = Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) });
+  const values = new Map<string, string>();
+  for (const [key, val = ''] of Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) })) {
+    if (!values.has(key.toLowerCase())) values.set(key.toLowerCase(), String(val));
+  }
 
-  return entries
-    .reduce((result, [key, val = '']) => {
-      return result.replace(new RegExp(`{{${key}}}`, 'ig'), String(val));
-    }, text)
-    .replace(/{{\w+}}/gi, '')
-    .trim();
+  const scripts = findScriptRanges(text);
+  const pieces: Piece[] = [];
+  let end = 0;
+  for (const match of text.matchAll(/{{([^{}]+)}}/g)) {
+    const start = match.index ?? 0;
+    // Legacy front matter can add keys such as `my-key`. Other unknown text, like `{{DATE:...}}`, is kept.
+    const value = values.get(match[1].toLowerCase()) ?? (/^\w+$/.test(match[1]) ? '' : undefined);
+    if (value === undefined) continue;
+    const inScript = forNote && scripts.some(([from, to]) => start > from && start < to);
+    pieces.push({ text: text.slice(end, start) });
+    let inserted = value;
+    if (forNote) inserted = inScript ? escapeScriptValue(value) : value.replace(/<%/g, '< %');
+    pieces.push({ text: inserted, untrusted: forNote });
+    end = start + match[0].length;
+  }
+  pieces.push({ text: text.slice(end) });
+
+  return joinPieces(pieces).trim();
 }
 
 export function camelToSnakeCase(str) {
