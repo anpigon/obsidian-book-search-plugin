@@ -84,13 +84,20 @@ describe('applyCategory', () => {
 });
 
 describe('usesCategory', () => {
-  test('matches category in any text, ignoring letter case', () => {
-    expect(usesCategory('{{category}}')).toBe(true);
-    expect(usesCategory('nope', '{{CATEGORIES}}')).toBe(true);
-    expect(usesCategory('categorize')).toBe(true);
+  test('is true when a category is used inside {{ }} or <% %>', () => {
+    expect(usesCategory('Lists/{{category}}')).toBe(true);
+    expect(usesCategory('{{CATEGORIES}}')).toBe(true);
+    expect(usesCategory('<%= book.categories.join() %>')).toBe(true);
+    expect(usesCategory('<%=\n book.category %>')).toBe(true);
   });
 
-  test('is false when no text mentions a category', () => {
+  test('is false when a category only appears as literal text', () => {
+    expect(usesCategory('Categories/Reading')).toBe(false);
+    expect(usesCategory('Categories/{{title}}')).toBe(false);
+    expect(usesCategory('category: x')).toBe(false);
+    expect(usesCategory('<% tp.date.now() %> category')).toBe(false);
+    expect(usesCategory('{{title}} categories {{author}}')).toBe(false);
+    expect(usesCategory('')).toBe(false);
     expect(usesCategory()).toBe(false);
     expect(usesCategory(undefined, 'title only')).toBe(false);
   });

@@ -153,7 +153,7 @@ You can set the template file location. There is an example template at the bott
 
 Services often return many or very broad categories. To use your own instead, write them in **Your categories**, one per line. After you choose a book, you pick one of them, and it becomes both `{{category}}` and `{{categories}}`. The last choice in the list keeps what the service returned. Leave the setting empty to turn this off.
 
-**Append book to note** asks only when a category is used in the append template, the note path or the file name format.
+**Append book to note** asks only when a category variable is used in the append template, the note path, the file name format or the frontmatter setting.
 
 ### Service Provider
 

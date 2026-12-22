@@ -33,6 +33,9 @@ export function applyCategory(book: Book, category: string | undefined): Book {
   return { ...book, category, categories: [category] };
 }
 
+// Literal text such as "Categories/Reading" is not a category variable, so only {{ }} and <% %> references count.
 export function usesCategory(...texts: (string | undefined)[]): boolean {
-  return texts.some(text => /categor/i.test(text ?? ''));
+  const pattern =
+    /\{\{(?:(?!\}\})[\s\S])*?categor(?:(?!\}\})[\s\S])*?\}\}|<%(?:(?!%>)[\s\S])*?categor(?:(?!%>)[\s\S])*?%>/i;
+  return texts.some(text => pattern.test(text ?? ''));
 }
