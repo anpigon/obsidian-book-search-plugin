@@ -15,6 +15,9 @@ export interface OpenLibraryWork {
   isbn?: string[];
   cover_i?: number;
   subject?: string[];
+  ratings_average?: number;
+  series_name?: string[];
+  series_position?: string[];
   editions?: {
     numFound: number;
     docs: OpenLibraryEdition[];
@@ -30,6 +33,12 @@ export interface OpenLibraryEdition {
   number_of_pages?: number;
   isbn?: string[];
   cover_i?: number;
+  language?: string[]; // MARC codes, e.g. "eng"
+  format?: string[];
+}
+
+export interface OpenLibraryEditionDetails {
+  identifiers?: { amazon?: string[] };
 }
 
 export interface OpenLibraryWorkDetails {

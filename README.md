@@ -126,6 +126,7 @@ You can use the same variables as in the file name, for example `Books/{{author}
 You can set the file name format. The default format is `{{title}} - {{author}}`.
 You can use `{{DATE}}` or `{{DATE:YYYYMMDD}}` to set a unique file name.
 To put the publication year in the name, use `{{publishYear}}`, for example `{{title}} ({{publishYear}})`.
+For a short file name, use `{{citekey}}`: the first author's family name, the publication year and the first word of the title, such as `smith2020deep`. Names in "given family" order are assumed, and books with the same key are numbered like any other duplicate name.
 
 Use `/` (or `\`) to create subfolders under the new file location: `{{author}}/{{title}}` creates the note `title.md` in a folder named after the author. Only separators you type in the setting create folders; a `/` inside a book title or author name is removed. Several authors stay in one folder, such as `First Author, Second Author`.
 
@@ -253,7 +254,7 @@ Please find here a definition of the possible variables to be used in your templ
 | translators     | An array of the book's translators; may be empty. Provided by Kakao.
 | category        | A comma-separated string indicating the book's category or categories, allowing representation of multiple categories within a single string.      |
 | categories      | An array of strings, each representing a different category that the book belongs to, indicating that a book can fall into multiple categories.    |
-| description     | Book description.                                                                                                                                  |
+| description     | Book description (the abstract).                                                                                                                   |
 | publisher       | The publisher of the book.                                                                                                                         |
 | totalPage       | The total number of pages in the book.                                                                                                             |
 | coverUrl        | Book cover image URL.                                                                                                                              |
@@ -263,6 +264,13 @@ Please find here a definition of the possible variables to be used in your templ
 | publishYear     | The year of `publishDate` (first 4 digits), empty if unknown. Usable in the file name and the template.                                            |
 | isbn10          | ISBN10                                                                                                                                             |
 | isbn13          | ISBN13                                                                                                                                             |
+| language        | Language code such as `en` or `ko`. Provided by Google Books and Open Library.                                                                     |
+| format          | Binding or medium of the edition, such as `Paperback`. Provided by Open Library.                                                                   |
+| series          | Series name. Provided by Open Library.                                                                                                             |
+| seriesNumber    | Position in the series, such as `2` or `1-3`. Provided by Open Library.                                                                            |
+| rating          | Average rating given by the service, from Google Books or Open Library. It is not your own rating.                                                 |
+| asin            | Amazon ID of the edition. Provided by Open Library, which has it for only a small share of editions.                                               |
+| citekey         | Short citation key from the first author, year and title, such as `smith2020deep`. Usable in the file name.                                        |
 
 <br>
 

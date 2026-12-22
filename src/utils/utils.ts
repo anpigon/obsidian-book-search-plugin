@@ -1,5 +1,6 @@
 import { Book, FrontMatter } from '@models/book.model';
 import { DefaultFrontmatterKeyType } from '@settings/settings';
+import { makeCiteKey } from '@utils/citekey';
 import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
 // == Format Syntax == //
@@ -164,7 +165,9 @@ export function replaceVariableSyntax(book: Book, text: string, { forNote = true
   }
 
   const values = new Map<string, string>();
-  for (const [key, val = ''] of Object.entries({ ...book, publishYear: getPublishYear(book.publishDate) })) {
+  const publishYear = getPublishYear(book.publishDate);
+  const computed = { publishYear, citekey: makeCiteKey(book, publishYear) };
+  for (const [key, val = ''] of Object.entries({ ...book, ...computed })) {
     if (!values.has(key.toLowerCase())) values.set(key.toLowerCase(), String(val));
   }
 

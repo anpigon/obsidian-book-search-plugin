@@ -30,4 +30,10 @@ export interface Book {
   link?: string;
   description?: string;
   previewLink?: string;
+  language?: string; // ISO 639-1 code when known
+  format?: string; // binding or medium, e.g. "Paperback"
+  series?: string;
+  seriesNumber?: string;
+  rating?: number; // the provider's average rating (not myRate, the reader's own)
+  asin?: string;
 }

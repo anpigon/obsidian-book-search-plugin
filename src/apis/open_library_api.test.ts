@@ -1,3 +1,4 @@
+import * as baseApi from '@apis/base_api';
 import { Book } from '@models/book.model';
 import { OpenLibraryWork } from './models/open_library_response';
 import { filterSubjects, OpenLibraryApi } from './open_library_api';
@@ -132,5 +133,59 @@ describe('filterSubjects', () => {
     expect(
       filterSubjects(['155.2', '42', 'Bf575.h27 c85 1990', 'Bf 575.h27 c958 1990', 'Happiness', 'happiness']),
     ).toEqual(['Happiness']);
+  });
+});
+
+describe('Open Library extra fields', () => {
+  const api = new OpenLibraryApi('en');
+  const work: OpenLibraryWork = {
+    key: '/works/OL82537W',
+    title: 'Harry Potter and the Chamber of Secrets',
+    ratings_average: 4.241071,
+    series_name: ['Harry Potter'],
+    series_position: ['2'],
+    editions: { numFound: 1, docs: [{ key: '/books/OL1M', language: ['eng'], format: ['paperback'] }] },
+  };
+
+  it('maps language, format, series and rating', () => {
+    expect(api.createBookItem(work)).toMatchObject({
+      language: 'en',
+      format: 'paperback',
+      series: 'Harry Potter',
+      seriesNumber: '2',
+      rating: 4.24,
+    });
+  });
+
+  it('keeps an unmapped language code', () => {
+    const editions = { numFound: 1, docs: [{ key: '/books/OL1M', language: ['lat'] }] };
+    expect(api.createBookItem({ ...work, editions }).language).toEqual('lat');
+  });
+
+  it('reads the ASIN from the matched edition of the selected book', async () => {
+    const get = jest.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
+      if (url.endsWith('/books/OL1M.json')) return { identifiers: { amazon: ['B000000001'] } } as never;
+      return { key: '/works/OL82537W', description: 'About' } as never;
+    });
+    const book = await api.getBookDetails(api.createBookItem(work));
+    expect(book.asin).toEqual('B000000001');
+    expect(book.description).toEqual('About');
+    get.mockRestore();
+  });
+
+  it('keeps the book when the edition request fails', async () => {
+    const get = jest.spyOn(baseApi, 'apiGet').mockRejectedValue(new Error('offline'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const book = api.createBookItem(work);
+    expect(await api.getBookDetails(book)).toBe(book);
+    get.mockRestore();
+    warn.mockRestore();
+  });
+
+  it('omits missing fields', () => {
+    const book = api.createBookItem({ key: '/works/OL1W', title: 'Bare' });
+    for (const key of ['language', 'format', 'series', 'seriesNumber', 'rating', 'asin']) {
+      expect(book).not.toHaveProperty(key);
+    }
   });
 });

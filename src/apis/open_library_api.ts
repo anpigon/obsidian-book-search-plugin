@@ -2,10 +2,44 @@ import { apiGet, BaseBooksApiImpl } from '@apis/base_api';
 import { Book } from '@models/book.model';
 import {
   OpenLibraryEdition,
+  OpenLibraryEditionDetails,
   OpenLibrarySearchResponse,
   OpenLibraryWork,
   OpenLibraryWorkDetails,
 } from './models/open_library_response';
+
+// Open Library uses MARC language codes, Google Books ISO 639-1. Other codes are kept as they are.
+const MARC_TO_ISO_LANGUAGE: Record<string, string> = {
+  ara: 'ar',
+  chi: 'zh',
+  cze: 'cs',
+  dan: 'da',
+  dut: 'nl',
+  eng: 'en',
+  fin: 'fi',
+  fre: 'fr',
+  ger: 'de',
+  gre: 'el',
+  heb: 'he',
+  hin: 'hi',
+  hun: 'hu',
+  ind: 'id',
+  ita: 'it',
+  jpn: 'ja',
+  kor: 'ko',
+  nor: 'no',
+  per: 'fa',
+  pol: 'pl',
+  por: 'pt',
+  rum: 'ro',
+  rus: 'ru',
+  spa: 'es',
+  swe: 'sv',
+  tha: 'th',
+  tur: 'tr',
+  ukr: 'uk',
+  vie: 'vi',
+};
 
 const NUMERIC_SUBJECT_PATTERN = /^\d+(\.\d+)?$/;
 const CALL_NUMBER_PATTERN = /^[A-Za-z]{1,3}\s?\d+(\.\d+)?\.[A-Za-z]\d+/;
@@ -42,6 +76,9 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     'isbn',
     'cover_i',
     'subject',
+    'ratings_average',
+    'series_name',
+    'series_position',
     'editions',
     'editions.key',
     'editions.title',
@@ -51,6 +88,8 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     'editions.number_of_pages',
     'editions.isbn',
     'editions.cover_i',
+    'editions.language',
+    'editions.format',
   ].join(',');
 
   constructor(private readonly localePreference: string) {}
@@ -77,16 +116,33 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     }
   }
 
-  // Search results don't include descriptions, so fetch them from the work only for the selected book
+  // Search results don't include descriptions or Amazon IDs, so fetch them only for the selected book
   async getBookDetails(book: Book): Promise<Book> {
-    if (!book.link?.startsWith(`${OpenLibraryApi.BASE_URL}/works/`)) return book;
+    const [description, asin] = await Promise.all([this.getWorkDescription(book), this.getEditionAsin(book)]);
+    if (description === undefined && !asin) return book;
+    return { ...book, description: description ?? book.description, ...(asin ? { asin } : {}) };
+  }
+
+  private async getWorkDescription(book: Book): Promise<string | undefined> {
+    if (!book.link?.startsWith(`${OpenLibraryApi.BASE_URL}/works/`)) return undefined;
     try {
       const work = await apiGet<OpenLibraryWorkDetails>(`${book.link}.json`);
-      const description = typeof work?.description === 'string' ? work.description : work?.description?.value;
-      return { ...book, description: description ?? book.description };
+      return typeof work?.description === 'string' ? work.description : work?.description?.value;
     } catch (error) {
       console.warn(error);
-      return book;
+      return undefined;
+    }
+  }
+
+  // Only the matched edition's record is used: the IDs of a work belong to all of its editions
+  private async getEditionAsin(book: Book): Promise<string | undefined> {
+    if (!book.previewLink?.startsWith(`${OpenLibraryApi.BASE_URL}/books/`)) return undefined;
+    try {
+      const edition = await apiGet<OpenLibraryEditionDetails>(`${book.previewLink}.json`);
+      return edition?.identifiers?.amazon?.[0];
+    } catch (error) {
+      console.warn(error);
+      return undefined;
     }
   }
 
@@ -99,6 +155,12 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     const isbns = (edition ? edition.isbn : work.isbn)?.map(isbn => isbn.replace(/[\s-]/g, '')) ?? [];
 
     const subjects = filterSubjects(work.subject);
+    // Language and format differ between editions, so there is no work-level fallback
+    const language = edition?.language?.[0];
+    const format = edition?.format?.[0];
+    const series = work.series_name?.[0];
+    const seriesNumber = work.series_position?.[0];
+    const rating = work.ratings_average ? Math.round(work.ratings_average * 100) / 100 : undefined;
     return {
       title: edition?.title ?? work.title,
       subtitle: edition?.subtitle ?? work.subtitle ?? '',
@@ -118,6 +180,11 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
       previewLink: edition?.key ? `${OpenLibraryApi.BASE_URL}${edition.key}` : '',
       isbn10: isbns.find(isbn => isbn.length === 10) ?? '',
       isbn13: isbns.find(isbn => isbn.length === 13) ?? '',
+      ...(language ? { language: MARC_TO_ISO_LANGUAGE[language] ?? language } : {}),
+      ...(format ? { format } : {}),
+      ...(series ? { series } : {}),
+      ...(series && seriesNumber ? { seriesNumber } : {}),
+      ...(rating ? { rating } : {}),
     };
   }
 
