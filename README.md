@@ -126,7 +126,7 @@ You can use the same variables as in the file name, for example `Books/{{author}
 You can set the file name format. The default format is `{{title}} - {{author}}`.
 You can use `{{DATE}}` or `{{DATE:YYYYMMDD}}` to set a unique file name.
 To put the publication year in the name, use `{{publishYear}}`, for example `{{title}} ({{publishYear}})`.
-For a short file name, use `{{citekey}}`: the first author's family name, the publication year and the first word of the title, such as `smith2020deep`. Names in "given family" order are assumed, and books with the same key are numbered like any other duplicate name.
+For a short file name, use `{{citekey}}`: the first author's family name, the publication year and the first word of the title, such as `smith2020deep`. Names in "given family" order are assumed. As with any file name, a note is not created if one with the same name already exists, which happens more easily with a short key.
 
 Use `/` (or `\`) to create subfolders under the new file location: `{{author}}/{{title}}` creates the note `title.md` in a folder named after the author. Only separators you type in the setting create folders; a `/` inside a book title or author name is removed. Several authors stay in one folder, such as `First Author, Second Author`.
 

@@ -173,3 +173,12 @@ describe('KakaoBooksApi.checkConnection', () => {
     expect(result.message).toMatch(/status 401\. .*REST API/);
   });
 });
+
+describe('Kakao fields it does not provide', () => {
+  it('leaves the newer variables out', () => {
+    const book = new KakaoBooksApi('key').createBookItem({ title: '소년이 온다' });
+    for (const key of ['language', 'format', 'series', 'seriesNumber', 'rating', 'asin']) {
+      expect(book).not.toHaveProperty(key);
+    }
+  });
+});
