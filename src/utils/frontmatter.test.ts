@@ -76,7 +76,7 @@ describe('createCursorInsertion (#67)', () => {
   });
 
   it('moves a cursor inside the note frontmatter below it', () => {
-    expect(insert('---\ntags: a\n---\nbody\n', 'Cosmos\n', 6)).toBe('---\ntags: a\n---\nCosmos\nbody\n');
+    expect(insert('---\ntags: a\n---\nbody\n', 'Cosmos', 6)).toBe('---\ntags: a\n---\nCosmos\nbody\n');
   });
 
   it('keeps the frontmatter part of a selection that starts inside it', () => {

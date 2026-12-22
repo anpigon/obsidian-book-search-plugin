@@ -96,7 +96,10 @@ export function createCursorInsertion(noteText: string, body: string, from: numb
   const start = Math.max(from, bodyStart);
   // A note that ends right at the closing `---` needs a line break first.
   const needsNewline = start > 0 && start === bodyStart && noteText[bodyStart - 1] !== '\n';
-  return { from: start, to: Math.max(to, bodyStart), text: needsNewline ? `\n${body}` : body };
+  const end = Math.max(to, bodyStart);
+  // Rendered templates are trimmed, so a moved insertion needs a line break to stay off the note's next line.
+  const needsLineEnd = from < bodyStart && !body.endsWith('\n') && !/^(\r?\n|$)/.test(noteText.slice(end));
+  return { from: start, to: end, text: `${needsNewline ? '\n' : ''}${body}${needsLineEnd ? '\n' : ''}` };
 }
 
 export function applyInsertions(text: string, insertions: TextInsertion[]): string {
