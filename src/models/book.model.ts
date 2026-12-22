@@ -36,4 +36,6 @@ export interface Book {
   seriesNumber?: string;
   rating?: number; // the provider's average rating (not myRate, the reader's own)
   asin?: string;
+  firstPublishYear?: string; // first publication of the work; publishDate is the edition's
+  dewey?: string; // Dewey Decimal Classification number
 }

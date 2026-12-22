@@ -189,3 +189,65 @@ describe('Open Library extra fields', () => {
     }
   });
 });
+
+describe('Open Library first publication year and Dewey number (#104 #97)', () => {
+  const api = new OpenLibraryApi('en');
+  const work: OpenLibraryWork = {
+    key: '/works/OL893414W',
+    title: 'Dune',
+    first_publish_year: 1965,
+    ddc: ['813', '813.54', '[Fic]'],
+    ddc_sort: '813.54',
+    editions: { numFound: 1, docs: [{ key: '/books/OL1M', publish_date: ['1990'] }] },
+  };
+  const select = async (edition: object) => {
+    const get = jest.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
+      return (url.endsWith('/books/OL1M.json') ? edition : {}) as never;
+    });
+    const book = await api.getBookDetails(api.createBookItem(work));
+    get.mockRestore();
+    return book;
+  };
+
+  it('keeps the first year apart from the edition date', () => {
+    const book = api.createBookItem(work);
+    expect(book.firstPublishYear).toEqual('1965');
+    expect(book.publishDate).toEqual('1990');
+    expect(book.dewey).toEqual('813.54');
+  });
+
+  it.each([
+    ['515.15 s', '515.15'],
+    ['821.008 B', '821.008'],
+    ['[Fic]', undefined],
+    [undefined, undefined],
+  ])('reads %p from the search as %p', (ddc_sort, dewey) => {
+    const ddc = ddc_sort ? [ddc_sort] : undefined;
+    expect(api.createBookItem({ ...work, ddc, ddc_sort }).dewey).toEqual(dewey);
+  });
+
+  it('leaves out the work number when its editions are classed differently', () => {
+    const book = api.createBookItem({ ...work, ddc: ['823.914', '891.433'], ddc_sort: '891.433' });
+    expect(book).not.toHaveProperty('dewey');
+  });
+
+  it('prefers the number of the chosen edition', async () => {
+    expect((await select({ dewey_decimal_class: ['[Fic]', '823/.914'] })).dewey).toEqual('823.914');
+  });
+
+  it('keeps the number from the search when the edition has none', async () => {
+    expect((await select({})).dewey).toEqual('813.54');
+  });
+
+  it('ignores numbers that are not in a list', async () => {
+    const ddc = '813.54' as unknown as string[];
+    expect(api.createBookItem({ ...work, ddc })).not.toHaveProperty('dewey');
+    expect((await select({ dewey_decimal_class: '823' })).dewey).toEqual('813.54');
+  });
+
+  it('omits missing fields', () => {
+    const book = api.createBookItem({ key: '/works/OL1W', title: 'Bare' });
+    expect(book).not.toHaveProperty('firstPublishYear');
+    expect(book).not.toHaveProperty('dewey');
+  });
+});

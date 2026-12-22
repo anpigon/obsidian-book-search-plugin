@@ -136,6 +136,11 @@ describe('Book creation with missing optional fields (#101)', () => {
     expect(book.categories).toEqual([]);
   });
 
+  it('has no first publication year or Dewey number', () => {
+    expect(book).not.toHaveProperty('firstPublishYear');
+    expect(book).not.toHaveProperty('dewey');
+  });
+
   it('omits language and rating', () => {
     expect(book).not.toHaveProperty('language');
     expect(book).not.toHaveProperty('rating');

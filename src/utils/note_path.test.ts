@@ -82,6 +82,13 @@ describe('makeNotePath', () => {
       expect(makeCoverImageName(book, '#{{publishYear}}', '{{title}}')).not.toContain('#');
     });
 
+    test.each(['{{dewey}}', '{{author}}'])('separates books that share a name without the title (%s)', format => {
+      const first = makeCoverImageName({ ...book, dewey: '813.54' }, '01. Books', format);
+      const second = makeCoverImageName({ ...book, dewey: '813.54', title: 'Other' }, '01. Books', format);
+      expect(first).toMatch(/ [0-9a-f]{8}\.jpg$/);
+      expect(second).not.toBe(first);
+    });
+
     test('is unchanged without variable folders', () => {
       expect(makeCoverImageName(book, '01. Books', '{{title}}')).toBe('EitherOr.jpg');
     });

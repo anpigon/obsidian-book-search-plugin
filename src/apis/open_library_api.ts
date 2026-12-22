@@ -41,6 +41,24 @@ const MARC_TO_ISO_LANGUAGE: Record<string, string> = {
   vie: 'vi',
 };
 
+// Catalog records add marks and suffixes, such as "813/.54" or "515.15 s", or hold "[Fic]" instead of a number
+function parseDewey(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return value.replace(/[/']/g, '').match(/^\s*(\d{3}(\.\d+)?)/)?.[1];
+}
+
+// The records are user edited, so a value of an unexpected shape is ignored instead of failing the search
+function parseDeweyList(values: unknown): string[] {
+  return Array.isArray(values) ? values.map(parseDewey).filter((number): number is string => !!number) : [];
+}
+
+// A work collects the numbers of every edition, translations included, and its sort value can be any of them
+// (891.433, Hindi fiction, for "Harry Potter"). It is only used when all of them are in the same class.
+function getWorkDewey({ ddc, ddc_sort }: OpenLibraryWork): string | undefined {
+  const classes = new Set(parseDeweyList(ddc).map(number => number.slice(0, 3)));
+  return classes.size === 1 ? parseDewey(ddc_sort) : undefined;
+}
+
 const NUMERIC_SUBJECT_PATTERN = /^\d+(\.\d+)?$/;
 const CALL_NUMBER_PATTERN = /^[A-Za-z]{1,3}\s?\d+(\.\d+)?\.[A-Za-z]\d+/;
 
@@ -77,6 +95,8 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     'cover_i',
     'subject',
     'ratings_average',
+    'ddc',
+    'ddc_sort',
     'series_name',
     'series_position',
     'editions',
@@ -116,11 +136,20 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     }
   }
 
-  // Search results don't include descriptions or Amazon IDs, so fetch them only for the selected book
+  // Search results don't include descriptions, Amazon IDs or the edition's Dewey number, so fetch them only
+  // for the selected book
   async getBookDetails(book: Book): Promise<Book> {
-    const [description, asin] = await Promise.all([this.getWorkDescription(book), this.getEditionAsin(book)]);
-    if (description === undefined && !asin) return book;
-    return { ...book, description: description ?? book.description, ...(asin ? { asin } : {}) };
+    const [description, edition] = await Promise.all([this.getWorkDescription(book), this.getEdition(book)]);
+    const asin = edition?.identifiers?.amazon?.[0];
+    // The number of the chosen edition is more exact than the one from the search, which covers the work
+    const dewey = parseDeweyList(edition?.dewey_decimal_class)[0];
+    if (description === undefined && !asin && !dewey) return book;
+    return {
+      ...book,
+      description: description ?? book.description,
+      ...(asin ? { asin } : {}),
+      ...(dewey ? { dewey } : {}),
+    };
   }
 
   private async getWorkDescription(book: Book): Promise<string | undefined> {
@@ -135,11 +164,10 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
   }
 
   // Only the matched edition's record is used: the IDs of a work belong to all of its editions
-  private async getEditionAsin(book: Book): Promise<string | undefined> {
+  private async getEdition(book: Book): Promise<OpenLibraryEditionDetails | undefined> {
     if (!book.previewLink?.startsWith(`${OpenLibraryApi.BASE_URL}/books/`)) return undefined;
     try {
-      const edition = await apiGet<OpenLibraryEditionDetails>(`${book.previewLink}.json`);
-      return edition?.identifiers?.amazon?.[0];
+      return await apiGet<OpenLibraryEditionDetails>(`${book.previewLink}.json`);
     } catch (error) {
       console.warn(error);
       return undefined;
@@ -160,6 +188,8 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
     const format = edition?.format?.[0];
     const series = work.series_name?.[0];
     const seriesNumber = work.series_position?.[0];
+    const firstPublishYear = work.first_publish_year?.toString();
+    const dewey = getWorkDewey(work);
     const rating = work.ratings_average ? Math.round(work.ratings_average * 100) / 100 : undefined;
     return {
       title: edition?.title ?? work.title,
@@ -185,6 +215,8 @@ export class OpenLibraryApi implements BaseBooksApiImpl {
       ...(series ? { series } : {}),
       ...(series && seriesNumber ? { seriesNumber } : {}),
       ...(rating ? { rating } : {}),
+      ...(firstPublishYear ? { firstPublishYear } : {}),
+      ...(dewey ? { dewey } : {}),
     };
   }
 
