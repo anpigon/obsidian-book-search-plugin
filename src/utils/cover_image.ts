@@ -18,8 +18,9 @@ export function joinVaultPath(directory: string, fileName: string): string {
 // Saves binary data into the vault and returns its vault-relative path. Goes through the vault (not the raw
 // adapter) so the file is indexed immediately and `![[...]]` links resolve right after the note is created.
 export async function saveBinaryToVault(app: App, directory: string, fileName: string, data: ArrayBuffer) {
-  const filePath = joinVaultPath(directory, fileName);
-  await ensureFolderExists(app, directory);
+  // The existing folder may be spelled with other letter case than the setting.
+  const folder = await ensureFolderExists(app, directory);
+  const filePath = joinVaultPath(folder, fileName);
   const existing = app.vault.getAbstractFileByPath(filePath);
   if (existing) {
     await app.vault.modifyBinary(existing as TFile, data);

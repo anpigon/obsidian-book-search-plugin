@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, Plugin, TFile, requestUrl } from 'obsidian';
+import { MarkdownView, Notice, Plugin, TFile, normalizePath, requestUrl } from 'obsidian';
 
 import { factoryServiceProvider } from '@apis/base_api';
 import { BookSearchModal } from '@views/book_search_modal';
@@ -15,7 +15,13 @@ import {
 import { ensureFolderExists } from '@utils/folder';
 import { createMetadataInsertions } from '@utils/frontmatter';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
-import { replaceVariableSyntax, makeFileName, applyDefaultFrontMatter, toStringFrontMatter } from '@utils/utils';
+import {
+  replaceVariableSyntax,
+  makeCoverImageName,
+  makeNotePath,
+  applyDefaultFrontMatter,
+  toStringFrontMatter,
+} from '@utils/utils';
 import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 
 export default class BookSearchPlugin extends Plugin {
@@ -80,7 +86,7 @@ export default class BookSearchPlugin extends Plugin {
     if (enableCoverImageSave) {
       const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
       if (coverImageUrl) {
-        const imageName = makeFileName(book, this.settings.fileNameFormat, 'jpg');
+        const imageName = makeCoverImageName(book, this.settings.folder, this.settings.fileNameFormat);
         book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
       }
     }
@@ -171,10 +177,13 @@ export default class BookSearchPlugin extends Plugin {
 
       // TODO: If the same file exists, it asks if you want to overwrite it.
       // create new File
-      const fileName = makeFileName(book, this.settings.fileNameFormat);
-      await ensureFolderExists(this.app, this.settings.folder);
-      const filePath = `${this.settings.folder}/${fileName}`;
-      const targetFile = await this.app.vault.create(filePath, renderedContents);
+      const filePath = normalizePath(makeNotePath(book, this.settings.folder, this.settings.fileNameFormat));
+      const separator = filePath.lastIndexOf('/');
+      const directory = await ensureFolderExists(this.app, filePath.slice(0, Math.max(separator, 0)));
+      // An author typed with other letter case reuses the existing folder, so build the path from the result.
+      const fileName = filePath.slice(separator + 1);
+      const targetPath = directory ? `${directory}/${fileName}` : fileName;
+      const targetFile = await this.app.vault.create(targetPath, renderedContents);
 
       // if use Templater plugin
       await useTemplaterPluginInFile(this.app, targetFile);

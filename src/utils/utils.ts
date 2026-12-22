@@ -48,6 +48,76 @@ export function makeFileName(book: Book, fileNameFormat?: string, extension = 'm
   return truncateFileName(replaceIllegalFileNameCharactersInString(result)) + `.${extension}`;
 }
 
+// `/` and `\` separate folders, except inside a `{{...}}` variable (e.g. `{{DATE:YYYY/MM}}`).
+function splitPath(path: string): string[] {
+  return path.match(/(?:{{[^{}]*}}|[^\\/])+/g) ?? [];
+}
+
+function isPathSegment(segment: string) {
+  return !['', '.', '..'].includes(segment.trim());
+}
+
+// Literal folder names are kept as typed, so an existing setting such as "01. Books" or "R&D" keeps working.
+// Only segments that contain variables are sanitized.
+function renderFolderSegment(book: Book, segment: string) {
+  if (!segment.includes('{{')) return segment;
+
+  const rendered = segment.replace(/{{[^{}]*}}/g, variable =>
+    replaceIllegalFileNameCharactersInString(replaceVariableSyntax(book, replaceDateInString(variable))),
+  );
+  // Also drop what is illegal in the literal text around the variables, and the trailing dots Windows rejects.
+  return truncateFileName(rendered.replace(/[:*?"<>|]/g, '')).replace(/[. ]+$/, '');
+}
+
+function renderNoteParts(book: Book, folder: string, fileNameFormat = '') {
+  const folders = splitPath(folder).map(segment => renderFolderSegment(book, segment));
+
+  const nameFormats = splitPath(fileNameFormat).filter(isPathSegment);
+  const nameFormat = nameFormats.pop();
+  const subfolders = nameFormats.map(format =>
+    truncateFileName(
+      replaceIllegalFileNameCharactersInString(replaceVariableSyntax(book, replaceDateInString(format))),
+    ),
+  );
+
+  return { folders, subfolders, nameFormat };
+}
+
+// The file name of a note or cover image, using the default name when the format renders to nothing.
+function makeNameOrDefault(book: Book, nameFormat: string | undefined, extension: string) {
+  const fileName = makeFileName(book, nameFormat, extension);
+  return fileName === `.${extension}` ? makeFileName(book, undefined, extension) : fileName;
+}
+
+// Builds the vault path of a new note. The folder setting and the file name format both accept variables,
+// and separators in the file name format create subfolders. Variable values never create folders.
+export function makeNotePath(book: Book, folder: string, fileNameFormat?: string, extension = 'md') {
+  const { folders, subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
+  const fileName = makeNameOrDefault(book, nameFormat, extension);
+
+  return [...folders, ...subfolders, fileName].filter(isPathSegment).join('/');
+}
+
+// FNV-1a: a short, stable tag for a note path.
+function hashPath(path: string) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < path.length; i++) {
+    hash = Math.imul(hash ^ path.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+// Cover images share one folder. When notes can land in different folders, two books may have the same
+// file name, so the image name gets a tag derived from the note path.
+export function makeCoverImageName(book: Book, folder: string, fileNameFormat?: string, extension = 'jpg') {
+  const { subfolders, nameFormat } = renderNoteParts(book, folder, fileNameFormat);
+  const fileName = makeNameOrDefault(book, nameFormat, extension);
+  if (!folder.includes('{{') && !subfolders.length) return fileName;
+
+  const baseName = truncateFileName(fileName.slice(0, -(extension.length + 1)), MAX_FILE_NAME_BYTES - 9);
+  return `${baseName} ${hashPath(makeNotePath(book, folder, fileNameFormat))}.${extension}`;
+}
+
 export function changeSnakeCase(book: Book) {
   return Object.entries(book).reduce((acc, [key, value]) => {
     acc[camelToSnakeCase(key)] = value;

@@ -83,14 +83,14 @@ export class BookSearchSettingTab extends PluginSettingTab {
   private createFileLocationSetting(containerEl) {
     new Setting(containerEl)
       .setName('New file location')
-      .setDesc('New book notes will be placed here.')
+      .setDesc('New book notes will be placed here. Variables work, e.g. Books/{{author}}.')
       .addSearch(cb => {
         try {
           new FolderSuggest(this.app, cb.inputEl);
         } catch (e) {
           console.error(e); // Improved error handling
         }
-        cb.setPlaceholder('Example: folder1/folder2')
+        cb.setPlaceholder('Example: Books/{{author}}')
           .setValue(this.plugin.settings.folder)
           .onChange(new_folder => {
             this.plugin.settings.folder = new_folder;
@@ -106,7 +106,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setClass('book-search-plugin__settings--new_file_name')
       .setName('New file name')
-      .setDesc('Enter the file name format.')
+      .setDesc('Enter the file name format. Use / to create subfolders, e.g. {{author}}/{{title}}.')
       .addSearch(cb => {
         try {
           new FileNameFormatSuggest(this.app, cb.inputEl);
