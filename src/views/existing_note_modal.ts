@@ -33,7 +33,7 @@ export class ExistingNoteModal extends SuggestModal<ExistingNoteOption> {
   }
 
   renderSuggestion(option: ExistingNoteOption, el: HTMLElement) {
-    el.createEl('div', { text: option.label });
+    el.createDiv({ text: option.label });
     el.createEl('small', { text: option.description });
   }
 
