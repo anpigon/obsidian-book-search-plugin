@@ -65,17 +65,19 @@ REST API 키는 다른 사람에게 알려주지 말고, 이슈나 스크린샷�
 
 ```
 ---
-title: "{{title}}"
-author: [{{author}}]
-publisher: "{{publisher}}"
+title: <%=JSON.stringify(book.title || '')%>
+author: <%=JSON.stringify(book.authors || [])%>
+publisher: <%=JSON.stringify(book.publisher || '')%>
 publish: {{publishDate}}
-isbn: {{isbn10}} {{isbn13}}
+isbn: "{{isbn13}}"
 cover: {{coverUrl}}
 status: unread
 ---
 
 # {{title}}
 ```
+
+`JSON.stringify`를 쓰면 따옴표나 쉼표가 든 제목과 이름도 속성에 그대로 담깁니다.
 
 사용할 수 있는 모든 변수는 [변수 목록(영문)](README.md#template-variables-definitions)에서 확인합니다.
 
@@ -98,5 +100,4 @@ MIT 라이선스를 따릅니다. 자세한 내용은 [LICENSE.txt](LICENSE.txt)
 
 이 플러그인 개발에 도움을 주고 싶다면, 저에게 커피 한 잔을 사 주시면 감사하겠습니다.
 
-<a href="https://www.buymeacoffee.com/anpigon" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60"></a>&nbsp;
-<a href="https://anpigon.github.io/buymeacoffee/"><img src="https://user-images.githubusercontent.com/3969643/184924261-f0224843-08fa-4bce-af70-dc5db589979f.png" height="60"></a>
+<a href="https://www.buymeacoffee.com/anpigon" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60"></a>
