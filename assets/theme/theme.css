@@ -204,6 +204,7 @@ main>section.what{padding-block:clamp(56px,7vw,100px);background:var(--bg-2);bor
 .props .prop{display:grid;grid-template-columns:7.6rem minmax(0,1fr);border-bottom:1px solid var(--card-rule);min-height:38px}
 .props dt{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-2);padding:9px 0;border-right:1.5px solid var(--stamp)}
 .props dd{font-family:var(--font-mono);font-size:.86rem;padding:8px 0 8px 14px;min-width:0}
+.prop-value:empty::before{content:"—";color:var(--ink-2)}
 .note-cover{align-self:start;transform:rotate(3deg);border-radius:4px;overflow:hidden;box-shadow:8px 18px 28px -8px rgb(var(--shadow)/var(--sha))}
 .note-cover svg{width:100%;height:auto;aspect-ratio:2/3}
 /* flying copies: book.js sets position and size inline, in document coordinates */
