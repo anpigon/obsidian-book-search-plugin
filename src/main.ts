@@ -41,7 +41,7 @@ import {
   applyDefaultFrontMatter,
   toStringFrontMatter,
 } from '@utils/utils';
-import { saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
+import { joinVaultPath, saveBinaryToVault, upgradeToHttps } from '@utils/cover_image';
 import { selectionToQuery } from '@utils/selection_query';
 
 export default class BookSearchPlugin extends Plugin {
@@ -140,13 +140,26 @@ export default class BookSearchPlugin extends Plugin {
     return applyCategory(book, await this.openCategorySuggestModal(categories, book.category));
   }
 
+  // The cover that would be saved for this book, and where.
+  private planCoverImage(book: Book) {
+    const { enableCoverImageSave, coverImagePath, folder, fileNameFormat } = this.settings;
+    const url = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
+    if (!enableCoverImageSave || !url) return;
+    const name = makeCoverImageName(book, folder, fileNameFormat);
+    return { url, name, path: joinVaultPath(coverImagePath, name) };
+  }
+
   private async saveCoverImage(book: Book) {
-    const { enableCoverImageSave, coverImagePath } = this.settings;
-    if (!enableCoverImageSave) return;
-    const coverImageUrl = book.coverLargeUrl || book.coverMediumUrl || book.coverSmallUrl || book.coverUrl;
-    if (!coverImageUrl) return;
-    const imageName = makeCoverImageName(book, this.settings.folder, this.settings.fileNameFormat);
-    book.localCoverImage = await this.downloadAndSaveImage(imageName, coverImagePath, coverImageUrl);
+    const cover = this.planCoverImage(book);
+    if (!cover) return;
+    book.localCoverImage = await this.downloadAndSaveImage(cover.name, this.settings.coverImagePath, cover.url);
+  }
+
+  // The path creating the note would use. A file name can contain the path of the cover.
+  private findExistingNote(book: Book) {
+    const cover = this.planCoverImage(book);
+    const named = cover ? { ...book, localCoverImage: cover.path } : book;
+    return findNote(this.app, normalizePath(makeNewNotePath(named, this.settings)));
   }
 
   // `source` is the book without escaped template tags, so that `{{noteName}}` matches the real file name.
@@ -381,7 +394,7 @@ export default class BookSearchPlugin extends Plugin {
     try {
       const book = await this.searchBookMetadata();
       // Looked up before rendering, which downloads the cover.
-      const existing = findNote(this.app, normalizePath(makeNewNotePath(book, this.settings)));
+      const existing = this.findExistingNote(book);
       if (existing) return await this.handleExistingNote(book, existing);
       const renderedContents = await this.getRenderedContents(book);
 
@@ -429,7 +442,7 @@ export default class BookSearchPlugin extends Plugin {
       } catch (err) {
         // Unlike an insert, do not fall back to the raw template: it would replace the user's text.
         console.warn(err);
-        this.showNotice(`Templater could not process the template, so the note was not changed: ${err}`);
+        this.showNotice(`Templater could not process the template, so the text of the note was not changed: ${err}`);
         return;
       }
     }
@@ -443,7 +456,7 @@ export default class BookSearchPlugin extends Plugin {
       result = refreshNote(text, used);
       return result.text;
     });
-    if (result) this.showNotice(describeRefresh(result, keepLine));
+    if (result) this.showNotice(describeRefresh(result, keepLine, keepLine && !noteHadKeepLine));
   }
 
   async openExistingNoteModal(path: string): Promise<ExistingNoteAction> {

@@ -1,6 +1,6 @@
 import { Book } from '@models/book.model';
 import { KEEP_LINE } from '@utils/refresh_note';
-import type { App } from 'obsidian';
+import { App, requestUrl } from 'obsidian';
 import BookSearchPlugin from './main';
 
 const mockNotices: string[] = [];
@@ -40,6 +40,7 @@ const defaultSettings = {
   defaultFrontmatterKeyType: 'Camel Case',
   openPageOnCompletion: true,
   enableCoverImageSave: false,
+  coverImagePath: '',
   categoryList: '',
 };
 
@@ -50,6 +51,7 @@ function setup(files: Record<string, string> = {}, settings: object = {}, templa
     getAbstractFileByPath: (path: string) => (notes.has(path) ? file(path) : null),
     getMarkdownFiles: () => [...notes.keys()].map(file),
     createFolder: jest.fn(),
+    createBinary: jest.fn(),
     create: jest.fn(async (path: string, data: string) => {
       notes.set(path, data);
       return file(path);
@@ -124,6 +126,33 @@ describe('looking for the existing note', () => {
     expect(vault.create.mock.calls[0][0]).toBe('Dune, Deluxe.md');
   });
 
+  it('knows the path of the cover in the file name without downloading it', async () => {
+    const { plugin, vault, choose, download } = setup(
+      {},
+      {
+        fileNameFormat: '{{title}} {{localCoverImage}}',
+        enableCoverImageSave: true,
+        coverImagePath: '/assets//covers/',
+      },
+    );
+    download.mockRestore();
+    jest
+      .spyOn(plugin, 'searchBookMetadata')
+      .mockImplementation(async () => ({ ...book, coverUrl: 'https://example.com/a.jpg' }));
+    const request = jest.mocked(requestUrl);
+    request.mockReset().mockResolvedValue({ status: 200, arrayBuffer: new ArrayBuffer(1) } as never);
+    choose.mockResolvedValue('open');
+
+    await plugin.createNewBookNote();
+    const created = vault.create.mock.calls[0][0];
+    await plugin.createNewBookNote();
+
+    expect(created).toContain('assets');
+    expect(choose).toHaveBeenCalledWith(created);
+    expect(vault.create).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('finds a note whose name differs only in letter case', async () => {
     const { plugin, vault, choose } = setup({ [NOTE_PATH.toLowerCase()]: 'mine' });
     choose.mockResolvedValue('open');
@@ -188,7 +217,35 @@ describe('an existing note', () => {
     await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
     expect(notes.get(NOTE_PATH)).toBe(note);
     expect(vault.process).not.toHaveBeenCalled();
-    expect(mockNotices[0]).toContain('the note was not changed');
+    expect(mockNotices[0]).toContain('the text of the note was not changed');
+  });
+
+  const duringTemplater = (before: string, after: string) => {
+    const context = setup(
+      { [NOTE_PATH]: before, 'template.md': `---\na: <% x %>\n---\nnew\n${KEEP_LINE}` },
+      settings,
+      jest.fn(async (_: unknown, text: string) => {
+        context.notes.set(NOTE_PATH, after);
+        return text.replace('<% x %>', 'y');
+      }),
+    );
+    return context;
+  };
+
+  it('says why the text was left when the keep line is added during the update', async () => {
+    const { plugin, notes } = duringTemplater('old', `old\n${KEEP_LINE}`);
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(notes.get(NOTE_PATH)).toBe(`---\na: y\n---\nold\n${KEEP_LINE}`);
+    expect(mockNotices).toEqual([
+      'Added 1 property. The text was not changed because the keep line was added during the update, so run it again.',
+    ]);
+  });
+
+  it('says there is no keep line when it is removed during the update', async () => {
+    const { plugin, notes } = duringTemplater(`old\n${KEEP_LINE}`, 'old');
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(notes.get(NOTE_PATH)).toBe('---\na: y\n---\nold');
+    expect(mockNotices[0]).toContain(`the note has no ${KEEP_LINE} line`);
   });
 
   it('stays unchanged when the template is missing', async () => {

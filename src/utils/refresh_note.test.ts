@@ -119,6 +119,34 @@ describe('refreshNote', () => {
     expect(selectTemplatePart(template, true)).toEqual('---\na: 1\n---\n---\nx\n');
   });
 
+  it('keeps blank lines inside a new value, and drops those after it', () => {
+    const template = '---\nsummary: |\n  first\n\n  second\n\nlast: 1\n\n---\n';
+    expect(refreshNote('---\na: 1\n---\n', template)).toEqual({
+      text: '---\na: 1\nsummary: |\n  first\n\n  second\nlast: 1\n---\n',
+      bodyUpdated: false,
+      addedProperties: 2,
+    });
+  });
+
+  it.each([
+    ['"status": read', 'status: unread'],
+    ["'status': read", 'status: unread'],
+    ['status: read', '"status": unread'],
+    ['status: read', "'status': unread"],
+    ['"a: b": 1', "'a: b': 2"],
+  ])('treats %s and %s as the same property', (existing, rendered) => {
+    const text = `---\n${existing}\n---\n`;
+    expect(refreshNote(text, `---\n${rendered}\n---`)).toEqual({ text, bodyUpdated: false, addedProperties: 0 });
+  });
+
+  it('adds a quoted property with a colon as it is written', () => {
+    expect(refreshNote('---\n"x": 1\n---\n', '---\n"a: b": 2\n---')).toEqual({
+      text: '---\n"x": 1\n"a: b": 2\n---\n',
+      bodyUpdated: false,
+      addedProperties: 1,
+    });
+  });
+
   it('finds the front matter behind a byte order mark', () => {
     expect(refreshNote(`\uFEFF${note}`, rendered).text).toEqual(`\uFEFF${expected}`);
   });

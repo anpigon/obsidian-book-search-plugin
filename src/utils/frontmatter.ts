@@ -10,7 +10,8 @@ interface FrontmatterRange {
 }
 
 const FRONTMATTER_REGEX = /^(---[ \t]*\r?\n)([\s\S]*?)(^---[ \t]*(?:\r?\n|$))/m;
-const KEY_REGEX = /^([^\s#:-][^:]*?|-[^\s:][^:]*?):(?:\s|$)/;
+// A quoted key can contain a colon.
+const KEY_REGEX = /^("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^\s#:-][^:]*?|-[^\s:][^:]*?)[ \t]*:(?:\s|$)/;
 
 function findFrontmatter(text: string): FrontmatterRange | null {
   const match = FRONTMATTER_REGEX.exec(text);
@@ -20,18 +21,24 @@ function findFrontmatter(text: string): FrontmatterRange | null {
 }
 
 // Splits frontmatter text into `key -> lines` entries. Continuation lines (indented values,
-// list items, ...) stay with the key they follow.
+// list items, blank lines inside a value, ...) stay with the key they follow. Keys are without their quotes.
 function parseTopLevelEntries(frontmatter: string): Map<string, string[]> {
   const entries = new Map<string, string[]>();
   let current: string[] | null = null;
   for (const line of frontmatter.split(/\r?\n/)) {
-    const key = KEY_REGEX.exec(line)?.[1].trim();
+    const key = KEY_REGEX.exec(line)?.[1]
+      .trim()
+      .replace(/^(["'])(.*)\1$/, '$2');
     if (key !== undefined) {
       current = [line];
       if (!entries.has(key)) entries.set(key, current);
-    } else if (current && line.trim() !== '') {
-      current.push(line);
+    } else {
+      current?.push(line);
     }
+  }
+  // Blank lines after the last line of a value are not part of it.
+  for (const lines of entries.values()) {
+    while (!lines[lines.length - 1].trim()) lines.pop();
   }
   return entries;
 }

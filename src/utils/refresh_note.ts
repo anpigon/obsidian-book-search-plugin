@@ -79,11 +79,20 @@ export function refreshNote(noteText: string, rendered: string): RefreshResult {
   return { text: updated, bodyUpdated: updated !== text, addedProperties };
 }
 
-export function describeRefresh({ bodyUpdated, addedProperties }: RefreshResult, noteHasKeepLine: boolean): string {
+export function describeRefresh(
+  { bodyUpdated, addedProperties }: RefreshResult,
+  noteHasKeepLine: boolean,
+  keepLineAdded = false,
+): string {
   const properties = `${addedProperties} ${addedProperties === 1 ? 'property' : 'properties'}`;
   if (bodyUpdated) {
     return addedProperties ? `Updated the text and added ${properties}.` : 'Updated the text.';
   }
   const summary = addedProperties ? `Added ${properties}.` : 'Nothing new to add.';
+  // The text for the note was chosen before the line was there.
+  if (keepLineAdded) {
+    const reason = 'The text was not changed because the keep line was added during the update, so run it again.';
+    return addedProperties ? `${summary} ${reason}` : reason;
+  }
   return noteHasKeepLine ? summary : `${summary} The text was not changed: the note has no ${KEEP_LINE} line.`;
 }

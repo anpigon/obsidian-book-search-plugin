@@ -109,7 +109,7 @@ If you select text in the editor before running a command, the search box is fil
 
 ### Update an existing book note
 
-If the note for the book you select already exists, **Create new book note** asks what to do. Press Esc to do nothing.
+If the note for the book you select already exists, **Create new book note** asks what to do. Press Esc to do nothing. The note is found by its file name only, so check that it is the same book or edition before you update it.
 
 - **Open the existing note** opens it and changes nothing.
 - **Update it, keep my text** applies your current template:
@@ -131,7 +131,7 @@ status: unread
 ## My notes
 ```
 
-In a note that you made earlier, add the line yourself above the text you want to keep. Check what is above it, because the update replaces that text. With Templater installed, only the commands in the part of the template that goes into the note are run.
+In a note that you made earlier, add the line yourself above the text you want to keep. Check what is above it, because the update replaces that text. With Templater installed, only the commands in the part of the template that goes into the note are run. The exception is a template with a script above its properties: everything above the keep line is then run to find the properties, even for a note without a keep line.
 
 <br>
 
