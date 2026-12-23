@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.17.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.16.0...0.17.0) (2026-12-23)
+
+
+### Features
+
+* offer to open or update a book note that already exists ([a52f6ce](https://github.com/anpigon/obsidian-book-search-plugin/commit/a52f6ce20441129bcda4da1a25bae71346d44b0d)), closes [#124](https://github.com/anpigon/obsidian-book-search-plugin/issues/124)
+
+
+### Bug Fixes
+
+* keep blank lines and quoted keys intact when adding properties ([ffa7a2d](https://github.com/anpigon/obsidian-book-search-plugin/commit/ffa7a2d44655187a02d56d490427bd36b3f6a6c4)), closes [#124](https://github.com/anpigon/obsidian-book-search-plugin/issues/124)
+
+
+### Docs
+
+* keep the example template valid YAML and drop a dead sponsor link ([dd35ffa](https://github.com/anpigon/obsidian-book-search-plugin/commit/dd35ffa721bb23d118f93d9af4fd58e2fe934077))
+* rewrite the Korean README and correct the English one ([054ecd9](https://github.com/anpigon/obsidian-book-search-plugin/commit/054ecd91637c4e727863919bf2f6a906c14fa237))
+
 ## [0.16.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.15.1...0.16.0) (2026-12-22)
 
 
