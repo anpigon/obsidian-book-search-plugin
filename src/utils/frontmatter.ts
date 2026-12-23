@@ -10,7 +10,8 @@ interface FrontmatterRange {
 }
 
 const FRONTMATTER_REGEX = /^(---[ \t]*\r?\n)([\s\S]*?)(^---[ \t]*(?:\r?\n|$))/m;
-const KEY_REGEX = /^([^\s#:-][^:]*?|-[^\s:][^:]*?):(?:\s|$)/;
+// A quoted key can contain a colon.
+const KEY_REGEX = /^("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^\s#:-][^:]*?|-[^\s:][^:]*?)[ \t]*:(?:\s|$)/;
 
 function findFrontmatter(text: string): FrontmatterRange | null {
   const match = FRONTMATTER_REGEX.exec(text);
@@ -20,20 +21,51 @@ function findFrontmatter(text: string): FrontmatterRange | null {
 }
 
 // Splits frontmatter text into `key -> lines` entries. Continuation lines (indented values,
-// list items, ...) stay with the key they follow.
+// list items, blank lines inside a value, ...) stay with the key they follow. Keys are without their quotes.
 function parseTopLevelEntries(frontmatter: string): Map<string, string[]> {
   const entries = new Map<string, string[]>();
   let current: string[] | null = null;
   for (const line of frontmatter.split(/\r?\n/)) {
-    const key = KEY_REGEX.exec(line)?.[1].trim();
+    const key = KEY_REGEX.exec(line)?.[1]
+      .trim()
+      .replace(/^(["'])(.*)\1$/, '$2');
     if (key !== undefined) {
       current = [line];
       if (!entries.has(key)) entries.set(key, current);
-    } else if (current && line.trim() !== '') {
-      current.push(line);
+    } else {
+      current?.push(line);
     }
   }
+  // Blank lines after the last line of a value are not part of it.
+  for (const lines of entries.values()) {
+    while (!lines[lines.length - 1].trim()) lines.pop();
+  }
   return entries;
+}
+
+// The names of the top-level properties of a note or rendered template.
+export function getPropertyKeys(text: string): string[] {
+  const range = findFrontmatter(text);
+  return range ? [...parseTopLevelEntries(text.slice(range.contentStart, range.contentEnd)).keys()] : [];
+}
+
+// Where the body starts: right after the frontmatter, or 0 without one.
+export function findBodyStart(text: string): number {
+  return findFrontmatter(text)?.bodyStart ?? 0;
+}
+
+// Splits a rendered template. Unlike `stripFrontmatter`, the body keeps its blank lines.
+export function splitFrontmatter(renderedContents: string): { block: string; body: string } {
+  // Blank lines before the opening `---` would hide the frontmatter.
+  const rendered = renderedContents.replace(/^(?:[ \t]*\r?\n)+/, '');
+  const bodyStart = findBodyStart(rendered);
+  if (!bodyStart) return { block: '', body: renderedContents };
+  return { block: rendered.slice(0, bodyStart), body: rendered.slice(bodyStart) };
+}
+
+// Whether there is a frontmatter block anywhere, also below a script or other text.
+export function hasFrontmatterBlock(text: string): boolean {
+  return FRONTMATTER_REGEX.test(text);
 }
 
 /**
@@ -56,7 +88,7 @@ export function createMetadataInsertions(noteText: string, renderedContents: str
   const insertions: TextInsertion[] = [];
 
   if (renderedFrontmatter) {
-    const existingKeys = parseTopLevelEntries(noteText.slice(noteFrontmatter.contentStart, noteFrontmatter.contentEnd));
+    const existingKeys = new Set(getPropertyKeys(noteText));
     const newEntries = [
       ...parseTopLevelEntries(renderedContents.slice(renderedFrontmatter.contentStart, renderedFrontmatter.contentEnd)),
     ]

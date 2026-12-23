@@ -124,22 +124,33 @@ export function makeNoteName(book: Book, fileNameFormat?: string): string {
   return path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
 }
 
-// `makeNoteName` for a book as it came from the search. Without a template file, creating a note first merges the
-// front matter setting into the book, so the file name can use the merged values.
-export function makeLinkedNoteName(
-  book: Book,
-  settings: Pick<
-    BookSearchPluginSettings,
-    'templateFile' | 'useDefaultFrontmatter' | 'defaultFrontmatterKeyType' | 'frontmatter' | 'fileNameFormat'
-  >,
-): string {
-  const { templateFile, useDefaultFrontmatter, defaultFrontmatterKeyType, frontmatter, fileNameFormat } = settings;
+type NoteNameSettings = Pick<
+  BookSearchPluginSettings,
+  'templateFile' | 'useDefaultFrontmatter' | 'defaultFrontmatterKeyType' | 'frontmatter' | 'fileNameFormat'
+>;
+
+// Without a template file, creating a note first merges the front matter setting into the book, so the file name
+// can use the merged values. Returns a copy.
+function withLegacyFrontMatter(book: Book, settings: NoteNameSettings, noteName?: string): Book {
+  const { templateFile, useDefaultFrontmatter, defaultFrontmatterKeyType, frontmatter } = settings;
   const named = { ...book };
   if (!templateFile && useDefaultFrontmatter) {
-    const rendered = replaceVariableSyntax(book, frontmatter, { forNote: false });
+    const rendered = replaceVariableSyntax(book, frontmatter, { forNote: false, noteName });
     applyDefaultFrontMatter(named, rendered, defaultFrontmatterKeyType);
   }
-  return makeNoteName(named, fileNameFormat);
+  return named;
+}
+
+// `makeNoteName` for a book as it came from the search.
+export function makeLinkedNoteName(book: Book, settings: NoteNameSettings): string {
+  return makeNoteName(withLegacyFrontMatter(book, settings), settings.fileNameFormat);
+}
+
+// The path creating a note for this book would use, known before anything is rendered or downloaded.
+export function makeNewNotePath(book: Book, settings: NoteNameSettings & Pick<BookSearchPluginSettings, 'folder'>) {
+  // Creation fills `{{noteName}}` in the front matter setting, so do the same.
+  const named = withLegacyFrontMatter(book, settings, makeLinkedNoteName(book, settings));
+  return makeNotePath(named, settings.folder, settings.fileNameFormat);
 }
 
 // The vault path of the note that books are appended to, or '' when the setting names no note. Date variables
