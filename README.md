@@ -7,6 +7,8 @@
 
 Easily create book notes.
 
+Website: https://anpigon.github.io/obsidian-book-search-plugin/
+
 <br>
 
 ## Changelog
@@ -23,7 +25,7 @@ https://user-images.githubusercontent.com/3969643/184918274-8ad24546-2e01-4288-a
 
 ## Description
 
-Use to query book using :
+Search for books by:
 
 - A book title, author, publisher or ISBN (10 or 13).
 
@@ -35,7 +37,7 @@ Searches Open Library (no API key needed), Google Books (your own API key requir
 
 Click the link to install the Book Search plugin: [Install Link](https://obsidian.md/plugins?id=obsidian-book-search-plugin)
 
-Or, Search in the Obsidian Community plugin. And install it.
+Or search for "Book Search" in Obsidian's community plugins and install it.
 
 <img width="700" src="https://user-images.githubusercontent.com/3969643/184918934-585375a9-7b25-4905-81c8-5f092ed74991.png">
 
@@ -87,7 +89,7 @@ For those who enable this feature, we've added CSS styling to ensure that cover 
 
 ## How to use
 
-### 1. Click the ribbon icon, or excute the command "Create new book note".
+### 1. Click the ribbon icon, or execute the command "Create new book note".
 
 <img width="600" src="https://user-images.githubusercontent.com/3969643/161973483-ab007598-e0b8-433f-9697-75ee0ef74195.png">
 
@@ -183,7 +185,7 @@ By default, the Google Books API adds a "page curl" effect to image thumbnails. 
 This feature allows for the automatic downloading and saving of book cover images directly into your Obsidian vault.
 By default, this option is turned off and can be activated in the plugin settings.
 Upon enabling, you can designate a specific folder within your vault for storing these images, streamlining the management of book cover resources within your notes.
-To include these images in your notes, use the `{{localCoverImage}}` Templater variable.
+To include these images in your notes, use the `{{localCoverImage}}` variable.
 
 When you use a variable inside a `<% %>` script block, always put it inside quotes, for example `"{{title}}"`.
 
@@ -273,8 +275,8 @@ Please find here a definition of the possible variables to be used in your templ
 | subtitle        | The subtitle of the book; may be absent.                                                                                                           |
 | author          | A comma-separated string containing the names of the book's authors, indicating that multiple authors can be represented within a single string.   |
 | authors         | An array of strings, each element representing the name of one of the book's authors, indicating that multiple authors can be listed individually. |
-| translator      | A comma-separated string of the book's translators; may be empty. Provided by Kakao.
-| translators     | An array of the book's translators; may be empty. Provided by Kakao.
+| translator      | A comma-separated string of the book's translators; may be empty. Provided by Kakao.                                                               |
+| translators     | An array of the book's translators; may be empty. Provided by Kakao.                                                                               |
 | category        | A comma-separated string indicating the book's category or categories, allowing representation of multiple categories within a single string.      |
 | categories      | An array of strings, each representing a different category that the book belongs to, indicating that a book can fall into multiple categories.    |
 | description     | Book description (the abstract).                                                                                                                   |
@@ -282,7 +284,7 @@ Please find here a definition of the possible variables to be used in your templ
 | totalPage       | The total number of pages in the book.                                                                                                             |
 | coverUrl        | Book cover image URL.                                                                                                                              |
 | coverSmallUrl   | A smaller book cover image URL.                                                                                                                    |
-| localCoverImage | Local path for the downloaded cover image. Requires activation of "Enabling Cover Images."                                                         |
+| localCoverImage | Local path for the downloaded cover image. Requires activation of "Enable cover image save".                                                       |
 | publishDate     | The publication date as provided by the service (e.g. `2009-10-13`).                                                                               |
 | publishYear     | The year of `publishDate` (first 4 digits), empty if unknown. Usable in the file name and the template.                                            |
 | isbn10          | ISBN10                                                                                                                                             |
@@ -373,7 +375,7 @@ Use an inline script with `substring` (here, the first 300 characters). `JSON.st
 description: <%= JSON.stringify((book.description || '').substring(0, 300)) %>
 ```
 
-#### When you want to have the publucation date under the format YYYYMMDD and not YYYY-MM-DD
+#### When you want to have the publication date under the format YYYYMMDD and not YYYY-MM-DD
 
 ```
 published_at: <%= book.publishDate.replace(/-/g,'') %>
@@ -424,6 +426,5 @@ If this plugin helped you and you wish to contribute :)
 
 Buy me coffee on [buymeacoffee.com/anpigon](https://www.buymeacoffee.com/anpigon)
 
-<a href="https://www.buymeacoffee.com/anpigon" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60"></a>&nbsp;
-<a href="https://anpigon.github.io/buymeacoffee/"><img src="https://user-images.githubusercontent.com/3969643/184924261-f0224843-08fa-4bce-af70-dc5db589979f.png" height="60"></a>
+<a href="https://www.buymeacoffee.com/anpigon" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60"></a>
 
