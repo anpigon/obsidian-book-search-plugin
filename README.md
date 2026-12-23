@@ -107,6 +107,34 @@ If you select text in the editor before running a command, the search box is fil
 
 <img width="600" src="https://user-images.githubusercontent.com/3969643/161974593-1b7bfe69-cb9d-47d7-a43d-1d725295a122.png">
 
+### Update an existing book note
+
+If the note for the book you select already exists, **Create new book note** asks what to do. Press Esc to do nothing.
+
+- **Open the existing note** opens it and changes nothing.
+- **Update it, keep my text** applies your current template:
+  - Properties that the note does not have are added. Existing values are never changed, and no property is removed.
+  - If the note has the keep line `%%==BOOK_SEARCH_KEEP==%%`, the text between the properties and that line is replaced with the text of the template. The keep line and everything below it stay as they are.
+  - If the note has no keep line, its text is not changed.
+
+The keep line has to be on a line of its own, below the properties. Add it to your template where your own writing should start, so that new notes have it:
+
+```
+---
+title: "{{title}}"
+status: unread
+---
+
+# {{title}}
+
+%%==BOOK_SEARCH_KEEP==%%
+## My notes
+```
+
+In a note that you made earlier, add the line yourself above the text you want to keep. Check what is above it, because the update replaces that text. With Templater installed, only the commands in the part of the template that goes into the note are run.
+
+<br>
+
 ### Insert a book into the current note
 
 Run the command "Insert book at cursor" while editing a note, for example a reading list. The template is rendered and inserted at the cursor, replacing any selected text. Its frontmatter is left out, so your template needs text below the frontmatter; to add the properties to a note, use "Insert the metadata". If the Templater plugin is installed, commands in the inserted text are run, so `tp.file` commands act on the current note.
@@ -143,7 +171,7 @@ A note name that ends in `]` would break `[[links]]` to it, so that last pair of
 You can set the file name format. The default format is `{{title}} - {{author}}`.
 You can use `{{DATE}}` or `{{DATE:YYYYMMDD}}` to set a unique file name.
 To put the publication year in the name, use `{{publishYear}}`, for example `{{title}} ({{publishYear}})`.
-For a short file name, use `{{citekey}}`: the first author's family name, the publication year and the first word of the title, such as `smith2020deep`. Names in "given family" order are assumed. As with any file name, a note is not created if one with the same name already exists, which happens more easily with a short key.
+For a short file name, use `{{citekey}}`: the first author's family name, the publication year and the first word of the title, such as `smith2020deep`. Names in "given family" order are assumed. As with any file name, no second note is created when one with the same name already exists: the plugin [asks what to do with it](#update-an-existing-book-note). This happens more easily with a short key, so check that it is the same book before you update the note.
 
 Use `/` (or `\`) to create subfolders under the new file location: `{{author}}/{{title}}` creates the note `title.md` in a folder named after the author. Only separators you type in the setting create folders; a `/` inside a book title or author name is removed. Several authors stay in one folder, such as `First Author, Second Author`.
 

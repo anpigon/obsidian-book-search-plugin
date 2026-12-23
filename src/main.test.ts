@@ -1,0 +1,223 @@
+import { Book } from '@models/book.model';
+import { KEEP_LINE } from '@utils/refresh_note';
+import type { App } from 'obsidian';
+import BookSearchPlugin from './main';
+
+const mockNotices: string[] = [];
+
+jest.mock('obsidian', () => ({
+  Plugin: class {},
+  Modal: class {},
+  SuggestModal: class {},
+  MarkdownView: class {},
+  Notice: class {
+    constructor(message: string) {
+      mockNotices.push(message);
+    }
+  },
+  normalizePath: (path: string) => path,
+  requestUrl: jest.fn(),
+}));
+jest.mock('@settings/settings', () => ({
+  DefaultFrontmatterKeyType: { snakeCase: 'Snake Case', camelCase: 'Camel Case' },
+  DEFAULT_SETTINGS: {},
+  BookSearchSettingTab: class {},
+}));
+jest.mock('@views/book_search_modal', () => ({}));
+jest.mock('@views/book_suggest_modal', () => ({}));
+jest.mock('@views/category_suggest_modal', () => ({}));
+
+const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank Herbert'], publishDate: '1965' };
+const NOTE_PATH = 'Dune - Frank Herbert.md';
+
+const defaultSettings = {
+  folder: '',
+  fileNameFormat: '',
+  templateFile: '',
+  frontmatter: '',
+  content: '',
+  useDefaultFrontmatter: true,
+  defaultFrontmatterKeyType: 'Camel Case',
+  openPageOnCompletion: true,
+  enableCoverImageSave: false,
+  categoryList: '',
+};
+
+function setup(files: Record<string, string> = {}, settings: object = {}, templater?: jest.Mock) {
+  const notes = new Map(Object.entries(files));
+  const file = (path: string) => ({ path });
+  const vault = {
+    getAbstractFileByPath: (path: string) => (notes.has(path) ? file(path) : null),
+    getMarkdownFiles: () => [...notes.keys()].map(file),
+    createFolder: jest.fn(),
+    create: jest.fn(async (path: string, data: string) => {
+      notes.set(path, data);
+      return file(path);
+    }),
+    read: async ({ path }: { path: string }) => notes.get(path) ?? '',
+    cachedRead: async ({ path }: { path: string }) => notes.get(path) ?? '',
+    process: jest.fn(async ({ path }: { path: string }, fn: (text: string) => string) => {
+      notes.set(path, fn(notes.get(path) ?? ''));
+    }),
+  };
+  const leaf = { openFile: jest.fn(), setEphemeralState: jest.fn() };
+  const app = {
+    vault,
+    metadataCache: { getFirstLinkpathDest: (path: string) => (notes.has(path) ? file(path) : null) },
+    // Stops the cursor jump of a new note.
+    workspace: { getLeaf: () => leaf, getActiveViewOfType: (): null => null },
+    plugins: {
+      plugins: templater && {
+        'templater-obsidian': {
+          settings: { trigger_on_file_creation: true },
+          templater: { create_running_config: jest.fn(), parse_template: templater },
+        },
+      },
+    },
+  };
+
+  const Constructor = BookSearchPlugin as unknown as new () => BookSearchPlugin;
+  const plugin = new Constructor();
+  plugin.app = app as unknown as App;
+  plugin.settings = { ...defaultSettings, ...settings } as unknown as BookSearchPlugin['settings'];
+  jest.spyOn(plugin, 'searchBookMetadata').mockImplementation(async () => ({ ...book }));
+  const choose = jest.spyOn(plugin, 'openExistingNoteModal');
+  const download = jest.spyOn(plugin, 'downloadAndSaveImage').mockResolvedValue('cover.jpg');
+  return { plugin, notes, vault, leaf, choose, download };
+}
+
+beforeEach(() => mockNotices.splice(0));
+
+describe('looking for the existing note', () => {
+  const cases = ['', 'template.md'].flatMap(templateFile =>
+    ['Snake Case', 'Camel Case'].flatMap(defaultFrontmatterKeyType =>
+      [true, false].flatMap(useDefaultFrontmatter =>
+        ['title: Deluxe', 'title: {{noteName}}'].map(frontmatter => ({
+          templateFile,
+          defaultFrontmatterKeyType,
+          useDefaultFrontmatter,
+          frontmatter,
+        })),
+      ),
+    ),
+  );
+
+  it.each(cases)('uses the path creation used with %p', async settings => {
+    const { plugin, vault, choose } = setup(
+      { 'template.md': '# {{title}}' },
+      { ...settings, fileNameFormat: '{{title}}' },
+    );
+    choose.mockResolvedValue('open');
+
+    await plugin.createNewBookNote();
+    const created = vault.create.mock.calls[0][0];
+    await plugin.createNewBookNote();
+
+    expect(mockNotices).toEqual([]);
+    expect(choose).toHaveBeenCalledWith(created);
+    expect(vault.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('includes the values the front matter setting merges into the book', async () => {
+    const { plugin, vault } = setup({}, { fileNameFormat: '{{title}}', frontmatter: 'title: Deluxe' });
+    await plugin.createNewBookNote();
+    expect(vault.create.mock.calls[0][0]).toBe('Dune, Deluxe.md');
+  });
+
+  it('finds a note whose name differs only in letter case', async () => {
+    const { plugin, vault, choose } = setup({ [NOTE_PATH.toLowerCase()]: 'mine' });
+    choose.mockResolvedValue('open');
+    await plugin.createNewBookNote();
+    expect(choose).toHaveBeenCalledWith(NOTE_PATH.toLowerCase());
+    expect(vault.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('an existing note', () => {
+  const template = `---\ntitle: {{title}}\n---\n# {{title}}\n${KEEP_LINE}\n`;
+  const note = `---\nstatus: read\n---\nold\n${KEEP_LINE}\nmine`;
+  const updated = `---\nstatus: read\ntitle: Dune\n---\n# Dune\n${KEEP_LINE}\nmine`;
+  const files = { [NOTE_PATH]: note, 'template.md': template };
+  const settings = { templateFile: 'template.md', enableCoverImageSave: true };
+  const withCover = (files: Record<string, string>, templater?: jest.Mock, extra: object = {}) => {
+    const context = setup(files, { ...settings, ...extra }, templater);
+    jest
+      .spyOn(context.plugin, 'searchBookMetadata')
+      .mockImplementation(async () => ({ ...book, coverUrl: 'https://example.com/a.jpg' }));
+    return context;
+  };
+
+  it('downloads and writes nothing while nothing is chosen', async () => {
+    const { plugin, vault, leaf, choose, download } = withCover(files);
+    choose.mockReturnValue(new Promise(() => undefined));
+
+    void plugin.createNewBookNote();
+    await new Promise(resolve => setTimeout(resolve));
+
+    expect(choose).toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+    expect(vault.create).not.toHaveBeenCalled();
+    expect(vault.process).not.toHaveBeenCalled();
+    expect(leaf.openFile).not.toHaveBeenCalled();
+  });
+
+  it('is only opened, also when new notes are not', async () => {
+    const { plugin, vault, leaf, choose, download } = withCover(files, undefined, { openPageOnCompletion: false });
+    choose.mockResolvedValue('open');
+    await plugin.createNewBookNote();
+    expect(leaf.openFile).toHaveBeenCalledWith({ path: NOTE_PATH });
+    expect(leaf.setEphemeralState).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+    expect(vault.process).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('is updated, and opened when the setting is %p', async openPageOnCompletion => {
+    const { plugin, notes, leaf, choose, download } = withCover(files, undefined, { openPageOnCompletion });
+    choose.mockResolvedValue('update');
+    await plugin.createNewBookNote();
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(notes.get(NOTE_PATH)).toBe(updated);
+    expect(leaf.openFile).toHaveBeenCalledTimes(openPageOnCompletion ? 1 : 0);
+    expect(leaf.setEphemeralState).not.toHaveBeenCalled();
+    expect(mockNotices).toEqual(['Updated the text and added 1 property.']);
+  });
+
+  it('stays unchanged when Templater fails', async () => {
+    const templater = jest.fn().mockRejectedValue(new Error('boom'));
+    const { plugin, notes, vault } = withCover({ ...files, 'template.md': `<% x %>\n${template}` }, templater);
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(notes.get(NOTE_PATH)).toBe(note);
+    expect(vault.process).not.toHaveBeenCalled();
+    expect(mockNotices[0]).toContain('the note was not changed');
+  });
+
+  it('stays unchanged when the template is missing', async () => {
+    const { plugin, vault } = setup(files, { templateFile: 'gone.md' });
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(vault.process).not.toHaveBeenCalled();
+    expect(mockNotices).toEqual(['The template "gone.md" is missing or empty.']);
+  });
+
+  it('runs no Templater script of the body when it has no keep line', async () => {
+    const templater = jest.fn(async (_: unknown, text: string) => text.replace('<% x %>', 'y'));
+    const { plugin, notes } = setup(
+      { [NOTE_PATH]: 'old', 'template.md': '---\na: <% x %>\n---\n<% tp.file.move() %>' },
+      settings,
+      templater,
+    );
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(templater.mock.calls.map(call => call[1])).toEqual(['---\na: <% x %>\n---\n']);
+    expect(notes.get(NOTE_PATH)).toBe('---\na: y\n---\nold');
+  });
+
+  it('takes only the front matter from what a script above it leaves, and drops cursor markers', async () => {
+    const templater = jest.fn(async () => '\n---\na: 1<% tp.file.cursor() %>\n---\nnew body');
+    const { plugin, notes } = setup(
+      { [NOTE_PATH]: 'old', 'template.md': '<%* %>\n---\na: 1\n---\nnew body' },
+      settings,
+      templater,
+    );
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(notes.get(NOTE_PATH)).toBe('---\na: 1\n---\nold');
+  });
+});

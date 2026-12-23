@@ -8,3 +8,10 @@ export function takeCursorMarker(text: string): { text: string; offset: number |
   const offset = first.index ?? 0;
   return { text: text.slice(0, offset) + text.slice(offset + first[0].length), offset };
 }
+
+// For text that goes where there is no cursor to move to.
+export function removeCursorMarkers(text: string): string {
+  let marker = takeCursorMarker(text);
+  while (marker.offset !== null) marker = takeCursorMarker(marker.text);
+  return marker.text;
+}

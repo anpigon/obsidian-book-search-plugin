@@ -8,6 +8,7 @@ import { escapeTemplateTags } from '@utils/escape_template_tags';
 import { BookSearchModal } from '@views/book_search_modal';
 import { BookSuggestModal } from '@views/book_suggest_modal';
 import { CategorySuggestModal } from '@views/category_suggest_modal';
+import { ExistingNoteAction, ExistingNoteModal } from '@views/existing_note_modal';
 import { applyCategory, parseCategoryList, usesCategory } from '@utils/category_list';
 import { CursorJumper } from '@utils/cursor_jumper';
 import { Book } from '@models/book.model';
@@ -20,9 +21,15 @@ import {
   parseWithTemplater,
 } from '@utils/template';
 import { ensureFolderExists } from '@utils/folder';
-import { DEFAULT_APPEND_TEMPLATE, appendToNote, getOrCreateNote } from '@utils/append_note';
-import { createCursorInsertion, createMetadataInsertions, stripFrontmatter } from '@utils/frontmatter';
-import { takeCursorMarker } from '@utils/insert_helpers';
+import { DEFAULT_APPEND_TEMPLATE, appendToNote, findNote, getOrCreateNote } from '@utils/append_note';
+import {
+  createCursorInsertion,
+  createMetadataInsertions,
+  splitFrontmatter,
+  stripFrontmatter,
+} from '@utils/frontmatter';
+import { RefreshResult, describeRefresh, hasKeepLine, refreshNote, selectTemplatePart } from '@utils/refresh_note';
+import { removeCursorMarkers, takeCursorMarker } from '@utils/insert_helpers';
 import { NAVER_SHUTDOWN_MESSAGE, migrateAwayFromNaver } from '@utils/naver_shutdown';
 import {
   replaceVariableSyntax,
@@ -30,6 +37,7 @@ import {
   makeAppendNotePath,
   makeCoverImageName,
   makeNotePath,
+  makeNewNotePath,
   applyDefaultFrontMatter,
   toStringFrontMatter,
 } from '@utils/utils';
@@ -358,9 +366,7 @@ export default class BookSearchPlugin extends Plugin {
         body = await this.runTemplaterOnBody(appendTemplateFile, templated, body, body !== rendered);
       }
       // There is no cursor to move to.
-      for (let marker = takeCursorMarker(body); marker.offset !== null; marker = takeCursorMarker(body)) {
-        body = marker.text;
-      }
+      body = removeCursorMarkers(body);
       if (!body.trim()) return this.showNotice(emptyMessage);
 
       const file = await appendToNote(this.app, templated ?? path, body.replace(/(\r?\n)+$/, ''));
@@ -374,9 +380,11 @@ export default class BookSearchPlugin extends Plugin {
   async createNewBookNote(): Promise<void> {
     try {
       const book = await this.searchBookMetadata();
+      // Looked up before rendering, which downloads the cover.
+      const existing = findNote(this.app, normalizePath(makeNewNotePath(book, this.settings)));
+      if (existing) return await this.handleExistingNote(book, existing);
       const renderedContents = await this.getRenderedContents(book);
 
-      // TODO: If the same file exists, it asks if you want to overwrite it.
       // create new File
       const filePath = normalizePath(makeNotePath(book, this.settings.folder, this.settings.fileNameFormat));
       const separator = filePath.lastIndexOf('/');
@@ -393,6 +401,54 @@ export default class BookSearchPlugin extends Plugin {
       console.warn(err);
       this.showNotice(err);
     }
+  }
+
+  private async handleExistingNote(found: Book, file: TFile) {
+    const action = await this.openExistingNoteModal(file.path);
+    if (action === 'update') {
+      await this.updateBookNote(found, file);
+      if (!this.settings.openPageOnCompletion) return;
+    }
+    // Without the rename state and cursor jump of a new note.
+    await this.app.workspace.getLeaf()?.openFile(file);
+  }
+
+  async updateBookNote(found: Book, file: TFile): Promise<void> {
+    const noteHadKeepLine = hasKeepLine(await this.app.vault.read(file));
+    const { templateFile } = this.settings;
+    const rendered = await this.getRenderedContents(escapeTemplateTags(found), found);
+    if (templateFile && !rendered.trim()) {
+      this.showNotice(`The template "${templateFile}" is missing or empty.`);
+      return;
+    }
+
+    let part = selectTemplatePart(rendered, noteHadKeepLine);
+    if (part.includes('<%')) {
+      try {
+        part = await parseWithTemplater(this.app, templateFile, file, part);
+      } catch (err) {
+        // Unlike an insert, do not fall back to the raw template: it would replace the user's text.
+        console.warn(err);
+        this.showNotice(`Templater could not process the template, so the note was not changed: ${err}`);
+        return;
+      }
+    }
+    const used = removeCursorMarkers(noteHadKeepLine ? part : splitFrontmatter(part).block);
+
+    let result: RefreshResult | undefined;
+    let keepLine = false;
+    // `process` reads and writes in one step, so a change made in the meantime is not lost.
+    await this.app.vault.process(file, text => {
+      keepLine = hasKeepLine(text);
+      result = refreshNote(text, used);
+      return result.text;
+    });
+    if (result) this.showNotice(describeRefresh(result, keepLine));
+  }
+
+  async openExistingNoteModal(path: string): Promise<ExistingNoteAction> {
+    // As with the category modal, Esc leaves the promise unresolved. `onClose` runs before the choice.
+    return new Promise(resolve => new ExistingNoteModal(this.app, path, resolve).open());
   }
 
   async openNewBookNote(targetFile: TFile) {

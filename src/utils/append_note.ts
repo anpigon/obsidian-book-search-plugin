@@ -11,7 +11,7 @@ export function appendBlock(text: string, block: string): string {
 }
 
 // File systems that ignore letter case refuse to create "books" next to "Books", so match that way too.
-function findNote(app: App, path: string): TFile | undefined {
+export function findNote(app: App, path: string): TFile | undefined {
   const lowerCased = path.toLowerCase();
   const exact = app.vault.getAbstractFileByPath(path);
   // A folder can have the name too, next to a note that differs only in letter case.
