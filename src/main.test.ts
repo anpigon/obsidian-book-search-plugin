@@ -278,3 +278,23 @@ describe('an existing note', () => {
     expect(notes.get(NOTE_PATH)).toBe('---\na: 1\n---\nold');
   });
 });
+
+describe('{{authorLinks}} from a template file', () => {
+  const template = `---\nauthors: {{authorLinks}}\n---\n{{authorLinks}}\n${KEEP_LINE}\n`;
+  const rendered = `---\nauthors:\n  - "[[Frank Herbert]]"\n---\n[[Frank Herbert]]\n${KEEP_LINE}`;
+
+  it('is written to a new note', async () => {
+    const { plugin, notes } = setup({ 'template.md': template }, { templateFile: 'template.md' });
+    await plugin.createNewBookNote();
+    expect(notes.get(NOTE_PATH)).toBe(rendered);
+  });
+
+  it('is added to an existing note on update', async () => {
+    const files = { [NOTE_PATH]: `---\na: 1\n---\nold\n${KEEP_LINE}`, 'template.md': template };
+    const { plugin, notes } = setup(files, { templateFile: 'template.md' });
+    await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
+    expect(notes.get(NOTE_PATH)).toBe(
+      `---\na: 1\nauthors:\n  - "[[Frank Herbert]]"\n---\n[[Frank Herbert]]\n${KEEP_LINE}`,
+    );
+  });
+});

@@ -1,5 +1,6 @@
 import { Book, FrontMatter } from '@models/book.model';
 import { BookSearchPluginSettings, DefaultFrontmatterKeyType } from '@settings/settings';
+import { Edit, editFrontmatter, findTemplateFrontmatter, getAuthorNames, toLinkText } from '@utils/author_links';
 import { makeCiteKey } from '@utils/citekey';
 import { Piece, escapeScriptValue, findScriptRanges, joinPieces } from '@utils/escape_template_tags';
 
@@ -243,19 +244,39 @@ export function replaceVariableSyntax(
   }
 
   const scripts = findScriptRanges(text);
-  const pieces: Piece[] = [];
-  let end = 0;
+  const frontmatter = forNote ? findTemplateFrontmatter(text, scripts) : null;
+  const authorNames = getAuthorNames(book.authors);
+  const edits: Edit[] = [];
   for (const match of text.matchAll(/{{([^{}]+)}}/g)) {
-    const start = match.index ?? 0;
-    // Legacy front matter can add keys such as `my-key`. Other unknown text, like `{{DATE:...}}`, is kept.
-    const value = values.get(match[1].toLowerCase()) ?? (/^\w+$/.test(match[1]) ? '' : undefined);
+    const from = match.index ?? 0;
+    const to = from + match[0].length;
+    const name = match[1].toLowerCase();
+    const inScript = forNote && scripts.some(([open, close]) => from > open && from < close);
+    let value: string | undefined;
+    if (name === 'authorlinks') {
+      if (!inScript && frontmatter && from >= frontmatter[0] && from < frontmatter[1]) {
+        edits.push(...editFrontmatter(text, from, to, authorNames));
+        continue;
+      }
+      // Links are of no use in file and folder names.
+      value = forNote ? toLinkText(authorNames) : '';
+    } else {
+      // Legacy front matter can add keys such as `my-key`. Other unknown text, like `{{DATE:...}}`, is kept.
+      value = values.get(name) ?? (/^\w+$/.test(match[1]) ? '' : undefined);
+    }
     if (value === undefined) continue;
-    const inScript = forNote && scripts.some(([from, to]) => start > from && start < to);
-    pieces.push({ text: text.slice(end, start) });
     let inserted = value;
     if (forNote) inserted = inScript ? escapeScriptValue(value) : value.replace(/<%/g, '< %');
-    pieces.push({ text: inserted, untrusted: forNote });
-    end = start + match[0].length;
+    edits.push({ from, to, text: inserted, untrusted: forNote });
+  }
+
+  const pieces: Piece[] = [];
+  let end = 0;
+  for (const { from, to, text: inserted, untrusted } of edits.sort((a, b) => a.from - b.from)) {
+    pieces.push({ text: text.slice(end, from) });
+    // A variable in a removed line goes with it.
+    if (from >= end) pieces.push({ text: inserted, untrusted });
+    end = Math.max(end, to);
   }
   pieces.push({ text: text.slice(end) });
 
