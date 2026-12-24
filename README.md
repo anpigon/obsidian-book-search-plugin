@@ -303,6 +303,7 @@ Please find here a definition of the possible variables to be used in your templ
 | subtitle        | The subtitle of the book; may be absent.                                                                                                           |
 | author          | A comma-separated string containing the names of the book's authors, indicating that multiple authors can be represented within a single string.   |
 | authors         | An array of strings, each element representing the name of one of the book's authors, indicating that multiple authors can be listed individually. |
+| authorLinks     | Authors as links: `[[A]], [[B]]`, or a list as a frontmatter property of a template. Empty in file names.                                          |
 | translator      | A comma-separated string of the book's translators; may be empty. Provided by Kakao.                                                               |
 | translators     | An array of the book's translators; may be empty. Provided by Kakao.                                                                               |
 | category        | A comma-separated string indicating the book's category or categories, allowing representation of multiple categories within a single string.      |
@@ -354,6 +355,28 @@ or
 ````
 
 #### When you want to list or link authors:
+
+The simple way to link the authors is `{{authorLinks}}`:
+
+```
+---
+authors: {{authorLinks}}
+---
+```
+
+For a book by two authors, the note gets:
+
+```
+---
+authors:
+  - "[[First Author]]"
+  - "[[Second Author]]"
+---
+```
+
+Outside the frontmatter it renders as `[[First Author]], [[Second Author]]`. The characters `[ ] | # ^` in a name are replaced with spaces, and the variable is empty in file and folder names.
+
+For other formats, use an inline script:
 
 ```
 ---
