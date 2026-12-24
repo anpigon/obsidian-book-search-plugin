@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.18.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.17.0...0.18.0) (2026-12-24)
+
+
+### Features
+
+* add the authorLinks template variable ([1f24ca6](https://github.com/anpigon/obsidian-book-search-plugin/commit/1f24ca6766fde1f7649cca7d1f034b7bfe769f86))
+
 ## [0.17.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.16.0...0.17.0) (2026-12-23)
 
 
