@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.18.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.18.0...0.18.1) (2026-12-25)
+
+
+### Features
+
+* add the funding link to the manifest ([1762e41](https://github.com/anpigon/obsidian-book-search-plugin/commit/1762e41a30dd094f4e656c65cf8cfccad3e567f5))
+
+
+### Bug Fixes
+
+* say why a note is empty when the template file is missing or empty ([dc704df](https://github.com/anpigon/obsidian-book-search-plugin/commit/dc704df7e9c6c97a04f70934752683f5a091cee7))
+
 ## [0.18.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.17.0...0.18.0) (2026-12-24)
 
 
