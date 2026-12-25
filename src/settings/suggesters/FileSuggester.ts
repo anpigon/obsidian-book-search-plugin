@@ -10,7 +10,7 @@ export class FileSuggest extends TextInputSuggest<TFile> {
     const lowerCaseInputStr = inputStr.toLowerCase();
 
     abstractFiles.forEach((file: TAbstractFile) => {
-      if (file instanceof TFile && file.extension === 'md' && file.path.toLowerCase().contains(lowerCaseInputStr)) {
+      if (file instanceof TFile && file.extension === 'md' && file.path.toLowerCase().includes(lowerCaseInputStr)) {
         files.push(file);
       }
     });

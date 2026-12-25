@@ -1,5 +1,5 @@
 import { ensureFolderExists } from '@utils/folder';
-import type { App, TFile } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 
 export const DEFAULT_APPEND_TEMPLATE = '- [[{{noteName}}]]';
 
@@ -15,7 +15,7 @@ export function findNote(app: App, path: string): TFile | undefined {
   const lowerCased = path.toLowerCase();
   const exact = app.vault.getAbstractFileByPath(path);
   // A folder can have the name too, next to a note that differs only in letter case.
-  if (exact && !('children' in exact)) return exact as TFile;
+  if (exact instanceof TFile) return exact;
   return app.vault.getMarkdownFiles().find(file => file.path.toLowerCase() === lowerCased);
 }
 

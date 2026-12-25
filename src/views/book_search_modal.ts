@@ -57,10 +57,9 @@ export class BookSearchModal extends Modal {
         .setValue(this.query)
         .setPlaceholder('Search by keyword or ISBN')
         .onChange(value => (this.query = value));
-      queryInput.inputEl.addEventListener(
-        'keydown',
-        event => event.key === 'Enter' && !event.isComposing && this.searchBook(),
-      );
+      queryInput.inputEl.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) void this.searchBook();
+      });
       // Obsidian's Modal moves focus to the first focusable element (the locale dropdown)
       // after onOpen() returns, so focus the query input once that has happened.
       window.setTimeout(() => queryInput.inputEl.focus(), 0);

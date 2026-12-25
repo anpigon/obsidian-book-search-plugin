@@ -102,23 +102,27 @@ export default class BookSearchPlugin extends Plugin {
 
   // Offers the way out that needs no setup. The provider only changes when the button is pressed.
   private showGoogleKeyNotice(error: GoogleKeyRequiredError) {
-    const content = document.createDocumentFragment();
+    const content = createFragment();
     content.createDiv({ text: error.message });
-    content.createEl('button', { text: 'Switch to Open Library' }).addEventListener('click', async () => {
-      const previous = this.settings.serviceProvider;
-      this.settings.serviceProvider = ServiceProvider.openlibrary;
-      try {
-        await this.saveSettings();
-        new Notice('Service provider switched to Open Library. Search again.');
-      } catch (err) {
-        console.warn(err);
-        this.settings.serviceProvider = previous;
-        new Notice('Could not save the setting. Choose Open Library in the plugin settings.');
-      }
-      // The notice stays up while settings are opened, so an open tab has to show the new provider.
-      if (this.settingTab.containerEl.isShown()) this.settingTab.refresh();
+    content.createEl('button', { text: 'Switch to Open Library' }).addEventListener('click', () => {
+      void this.switchToOpenLibrary();
     });
     new Notice(content, 30000);
+  }
+
+  private async switchToOpenLibrary() {
+    const previous = this.settings.serviceProvider;
+    this.settings.serviceProvider = ServiceProvider.openlibrary;
+    try {
+      await this.saveSettings();
+      new Notice('Service provider switched to Open Library. Search again.');
+    } catch (err) {
+      console.warn(err);
+      this.settings.serviceProvider = previous;
+      new Notice('Could not save the setting. Choose Open Library in the plugin settings.');
+    }
+    // The notice stays up while settings are opened, so an open tab has to show the new provider.
+    if (this.settingTab.containerEl.isShown()) this.settingTab.refresh();
   }
 
   // The text selected in the active editor, as a search query. Reading view is skipped, because the
@@ -418,7 +422,7 @@ export default class BookSearchPlugin extends Plugin {
       if (templateFile && !renderedContents.trim()) {
         this.showNotice(`The new note is empty: the template "${templateFile}" is missing or gave no text.`);
       }
-      this.openNewBookNote(targetFile);
+      void this.openNewBookNote(targetFile);
     } catch (err) {
       console.warn(err);
       this.showNotice(err);

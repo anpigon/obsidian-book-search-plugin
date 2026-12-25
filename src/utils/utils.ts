@@ -202,7 +202,7 @@ export function applyDefaultFrontMatter(
   book: Book,
   frontmatter: FrontMatter | string,
   keyType: DefaultFrontmatterKeyType = DefaultFrontmatterKeyType.snakeCase,
-) {
+): object {
   const frontMater = keyType === DefaultFrontmatterKeyType.camelCase ? book : changeSnakeCase(book);
 
   const extraFrontMatter = typeof frontmatter === 'string' ? parseFrontMatter(frontmatter) : frontmatter;
@@ -215,7 +215,7 @@ export function applyDefaultFrontMatter(
     }
   }
 
-  return frontMater as object;
+  return frontMater;
 }
 
 // The first run of four digits in publishDate ("2009-10-13" or "October 13, 2009" -> "2009"), or '' if unknown.

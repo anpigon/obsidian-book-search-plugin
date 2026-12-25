@@ -112,7 +112,7 @@ function parseRetryAfterSeconds(headers: Record<string, string> | undefined): nu
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
 function appendQueryParams(url: URL, params: Record<string, string | number>): void {

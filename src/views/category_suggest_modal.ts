@@ -22,7 +22,7 @@ export class CategorySuggestModal extends SuggestModal<CategoryOption> {
     if (option.category === undefined) {
       el.createEl('small', { text: option.label });
     } else {
-      el.createEl('div', { text: option.label });
+      el.createDiv({ text: option.label });
     }
   }
 
