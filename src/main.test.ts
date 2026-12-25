@@ -300,11 +300,12 @@ describe('{{authorLinks}} from a template file', () => {
 });
 
 describe('a template file that gives no text', () => {
-  const EMPTY_NOTICE = 'The template "template.md" is missing or empty, so the new note is empty.';
+  const EMPTY_NOTICE = 'The new note is empty: the template "template.md" is missing or gave no text.';
 
   it.each([
     ['is missing', {}],
     ['is empty', { 'template.md': '\n' }],
+    ['has only a variable without a value', { 'template.md': '{{subtitle}}' }],
   ])('is reported when it %s, and the note is still created', async (_, files) => {
     const { plugin, notes, leaf } = setup(files, { templateFile: 'template.md' });
     await plugin.createNewBookNote();
