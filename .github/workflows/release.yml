@@ -82,6 +82,7 @@ jobs:
         id: create_release
         uses: softprops/action-gh-release@v3
         with:
+          draft: true
           files: |
             main.js
             styles.css
