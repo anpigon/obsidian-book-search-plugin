@@ -81,7 +81,7 @@ export function getFunctionConstructor(): typeof Function {
   } catch (err) {
     console.warn(err);
     if (err instanceof SyntaxError) {
-      throw Error('Bad template syntax');
+      throw new Error('Bad template syntax', { cause: err });
     } else {
       throw err;
     }

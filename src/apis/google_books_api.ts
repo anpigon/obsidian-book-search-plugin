@@ -94,7 +94,7 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
         if (!this.apiKey && (error.status === 429 || error.status === 403)) {
           throw new GoogleKeyRequiredError(error.status);
         }
-        throw new Error(`${error.message}. ${describeGoogleBooksError(error.status, !!this.apiKey)}`);
+        throw new Error(`${error.message}. ${describeGoogleBooksError(error.status, !!this.apiKey)}`, { cause: error });
       }
       throw error;
     }

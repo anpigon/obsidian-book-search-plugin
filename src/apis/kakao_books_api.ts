@@ -62,7 +62,7 @@ export class KakaoBooksApi implements BaseBooksApiImpl {
     } catch (error) {
       console.warn(error);
       if (error instanceof ApiRequestError) {
-        throw new Error(`${error.message}. ${describeKakaoBooksError(error.status)}`);
+        throw new Error(`${error.message}. ${describeKakaoBooksError(error.status)}`, { cause: error });
       }
       throw error;
     }
