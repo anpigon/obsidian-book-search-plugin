@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { Book } from '@models/book.model';
 import { KEEP_LINE } from '@utils/refresh_note';
 import { App, requestUrl } from 'obsidian';
@@ -5,7 +6,7 @@ import BookSearchPlugin from './main';
 
 const mockNotices: string[] = [];
 
-jest.mock('obsidian', () => ({
+vi.mock('obsidian', () => ({
   Plugin: class {},
   Modal: class {},
   SuggestModal: class {},
@@ -16,16 +17,16 @@ jest.mock('obsidian', () => ({
     }
   },
   normalizePath: (path: string) => path,
-  requestUrl: jest.fn(),
+  requestUrl: vi.fn(),
 }));
-jest.mock('@settings/settings', () => ({
+vi.mock('@settings/settings', () => ({
   DefaultFrontmatterKeyType: { snakeCase: 'Snake Case', camelCase: 'Camel Case' },
   DEFAULT_SETTINGS: {},
   BookSearchSettingTab: class {},
 }));
-jest.mock('@views/book_search_modal', () => ({}));
-jest.mock('@views/book_suggest_modal', () => ({}));
-jest.mock('@views/category_suggest_modal', () => ({}));
+vi.mock('@views/book_search_modal', () => ({}));
+vi.mock('@views/book_suggest_modal', () => ({}));
+vi.mock('@views/category_suggest_modal', () => ({}));
 
 const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank Herbert'], publishDate: '1965' };
 const NOTE_PATH = 'Dune - Frank Herbert.md';
@@ -44,25 +45,25 @@ const defaultSettings = {
   categoryList: '',
 };
 
-function setup(files: Record<string, string> = {}, settings: object = {}, templater?: jest.Mock) {
+function setup(files: Record<string, string> = {}, settings: object = {}, templater?: Mock) {
   const notes = new Map(Object.entries(files));
   const file = (path: string) => ({ path });
   const vault = {
     getAbstractFileByPath: (path: string) => (notes.has(path) ? file(path) : null),
     getMarkdownFiles: () => [...notes.keys()].map(file),
-    createFolder: jest.fn(),
-    createBinary: jest.fn(),
-    create: jest.fn(async (path: string, data: string) => {
+    createFolder: vi.fn(),
+    createBinary: vi.fn(),
+    create: vi.fn(async (path: string, data: string) => {
       notes.set(path, data);
       return file(path);
     }),
     read: async ({ path }: { path: string }) => notes.get(path) ?? '',
     cachedRead: async ({ path }: { path: string }) => notes.get(path) ?? '',
-    process: jest.fn(async ({ path }: { path: string }, fn: (text: string) => string) => {
+    process: vi.fn(async ({ path }: { path: string }, fn: (text: string) => string) => {
       notes.set(path, fn(notes.get(path) ?? ''));
     }),
   };
-  const leaf = { openFile: jest.fn(), setEphemeralState: jest.fn() };
+  const leaf = { openFile: vi.fn(), setEphemeralState: vi.fn() };
   const app = {
     vault,
     metadataCache: { getFirstLinkpathDest: (path: string) => (notes.has(path) ? file(path) : null) },
@@ -72,7 +73,7 @@ function setup(files: Record<string, string> = {}, settings: object = {}, templa
       plugins: templater && {
         'templater-obsidian': {
           settings: { trigger_on_file_creation: true },
-          templater: { create_running_config: jest.fn(), parse_template: templater },
+          templater: { create_running_config: vi.fn(), parse_template: templater },
         },
       },
     },
@@ -82,9 +83,9 @@ function setup(files: Record<string, string> = {}, settings: object = {}, templa
   const plugin = new Constructor();
   plugin.app = app as unknown as App;
   plugin.settings = { ...defaultSettings, ...settings } as unknown as BookSearchPlugin['settings'];
-  jest.spyOn(plugin, 'searchBookMetadata').mockImplementation(async () => ({ ...book }));
-  const choose = jest.spyOn(plugin, 'openExistingNoteModal');
-  const download = jest.spyOn(plugin, 'downloadAndSaveImage').mockResolvedValue('cover.jpg');
+  vi.spyOn(plugin, 'searchBookMetadata').mockImplementation(async () => ({ ...book }));
+  const choose = vi.spyOn(plugin, 'openExistingNoteModal');
+  const download = vi.spyOn(plugin, 'downloadAndSaveImage').mockResolvedValue('cover.jpg');
   return { plugin, notes, vault, leaf, choose, download };
 }
 
@@ -136,10 +137,11 @@ describe('looking for the existing note', () => {
       },
     );
     download.mockRestore();
-    jest
-      .spyOn(plugin, 'searchBookMetadata')
-      .mockImplementation(async () => ({ ...book, coverUrl: 'https://example.com/a.jpg' }));
-    const request = jest.mocked(requestUrl);
+    vi.spyOn(plugin, 'searchBookMetadata').mockImplementation(async () => ({
+      ...book,
+      coverUrl: 'https://example.com/a.jpg',
+    }));
+    const request = vi.mocked(requestUrl);
     request.mockReset().mockResolvedValue({ status: 200, arrayBuffer: new ArrayBuffer(1) } as never);
     choose.mockResolvedValue('open');
 
@@ -168,11 +170,12 @@ describe('an existing note', () => {
   const updated = `---\nstatus: read\ntitle: Dune\n---\n# Dune\n${KEEP_LINE}\nmine`;
   const files = { [NOTE_PATH]: note, 'template.md': template };
   const settings = { templateFile: 'template.md', enableCoverImageSave: true };
-  const withCover = (files: Record<string, string>, templater?: jest.Mock, extra: object = {}) => {
+  const withCover = (files: Record<string, string>, templater?: Mock, extra: object = {}) => {
     const context = setup(files, { ...settings, ...extra }, templater);
-    jest
-      .spyOn(context.plugin, 'searchBookMetadata')
-      .mockImplementation(async () => ({ ...book, coverUrl: 'https://example.com/a.jpg' }));
+    vi.spyOn(context.plugin, 'searchBookMetadata').mockImplementation(async () => ({
+      ...book,
+      coverUrl: 'https://example.com/a.jpg',
+    }));
     return context;
   };
 
@@ -212,7 +215,7 @@ describe('an existing note', () => {
   });
 
   it('stays unchanged when Templater fails', async () => {
-    const templater = jest.fn().mockRejectedValue(new Error('boom'));
+    const templater = vi.fn().mockRejectedValue(new Error('boom'));
     const { plugin, notes, vault } = withCover({ ...files, 'template.md': `<% x %>\n${template}` }, templater);
     await plugin.updateBookNote(book, { path: NOTE_PATH } as never);
     expect(notes.get(NOTE_PATH)).toBe(note);
@@ -224,7 +227,7 @@ describe('an existing note', () => {
     const context = setup(
       { [NOTE_PATH]: before, 'template.md': `---\na: <% x %>\n---\nnew\n${KEEP_LINE}` },
       settings,
-      jest.fn(async (_: unknown, text: string) => {
+      vi.fn(async (_: unknown, text: string) => {
         context.notes.set(NOTE_PATH, after);
         return text.replace('<% x %>', 'y');
       }),
@@ -256,7 +259,7 @@ describe('an existing note', () => {
   });
 
   it('runs no Templater script of the body when it has no keep line', async () => {
-    const templater = jest.fn(async (_: unknown, text: string) => text.replace('<% x %>', 'y'));
+    const templater = vi.fn(async (_: unknown, text: string) => text.replace('<% x %>', 'y'));
     const { plugin, notes } = setup(
       { [NOTE_PATH]: 'old', 'template.md': '---\na: <% x %>\n---\n<% tp.file.move() %>' },
       settings,
@@ -268,7 +271,7 @@ describe('an existing note', () => {
   });
 
   it('takes only the front matter from what a script above it leaves, and drops cursor markers', async () => {
-    const templater = jest.fn(async () => '\n---\na: 1<% tp.file.cursor() %>\n---\nnew body');
+    const templater = vi.fn(async () => '\n---\na: 1<% tp.file.cursor() %>\n---\nnew body');
     const { plugin, notes } = setup(
       { [NOTE_PATH]: 'old', 'template.md': '<%* %>\n---\na: 1\n---\nnew body' },
       settings,

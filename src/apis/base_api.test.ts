@@ -1,11 +1,12 @@
+import type { MockedFunction } from 'vitest';
 import { requestUrl } from 'obsidian';
 import { apiGet } from './base_api';
 
-jest.mock('obsidian', () => ({
-  requestUrl: jest.fn(),
+vi.mock('obsidian', () => ({
+  requestUrl: vi.fn(),
 }));
 
-const mockedRequestUrl = requestUrl as jest.MockedFunction<typeof requestUrl>;
+const mockedRequestUrl = requestUrl as MockedFunction<typeof requestUrl>;
 
 function response(status: number, json: unknown = {}, headers: Record<string, string> = {}) {
   return { status, json, headers } as Awaited<ReturnType<typeof requestUrl>>;
@@ -13,12 +14,12 @@ function response(status: number, json: unknown = {}, headers: Record<string, st
 
 describe('apiGet', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     mockedRequestUrl.mockReset();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns the parsed body on success', async () => {
@@ -35,7 +36,7 @@ describe('apiGet', () => {
       .mockResolvedValueOnce(response(200, { totalItems: 2 }));
 
     const promise = apiGet('https://example.com');
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     await expect(promise).resolves.toEqual({ totalItems: 2 });
     expect(mockedRequestUrl).toHaveBeenCalledTimes(3);
@@ -45,7 +46,7 @@ describe('apiGet', () => {
     mockedRequestUrl.mockResolvedValueOnce(response(502)).mockResolvedValueOnce(response(200, { totalItems: 3 }));
 
     const promise = apiGet('https://example.com');
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     await expect(promise).resolves.toEqual({ totalItems: 3 });
     expect(mockedRequestUrl).toHaveBeenCalledTimes(2);
@@ -56,7 +57,7 @@ describe('apiGet', () => {
 
     const promise = apiGet('https://example.com');
     promise.catch(() => undefined); // avoid unhandled rejection while timers run
-    await jest.runAllTimersAsync();
+    await vi.runAllTimersAsync();
 
     await expect(promise).rejects.toThrow('Request failed, status 503');
     expect(mockedRequestUrl).toHaveBeenCalledTimes(4);
@@ -70,16 +71,16 @@ describe('apiGet', () => {
 
     const promise = apiGet('https://example.com');
 
-    await jest.advanceTimersByTimeAsync(499);
+    await vi.advanceTimersByTimeAsync(499);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(2);
 
-    await jest.advanceTimersByTimeAsync(999);
+    await vi.advanceTimersByTimeAsync(999);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(2);
 
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(3);
 
     await expect(promise).resolves.toEqual({ totalItems: 2 });
@@ -99,10 +100,10 @@ describe('apiGet', () => {
 
     const promise = apiGet('https://example.com');
 
-    await jest.advanceTimersByTimeAsync(1999);
+    await vi.advanceTimersByTimeAsync(1999);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(mockedRequestUrl).toHaveBeenCalledTimes(2);
 
     await expect(promise).resolves.toEqual({ totalItems: 3 });

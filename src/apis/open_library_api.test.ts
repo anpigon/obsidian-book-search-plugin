@@ -163,7 +163,7 @@ describe('Open Library extra fields', () => {
   });
 
   it('reads the ASIN from the matched edition of the selected book', async () => {
-    const get = jest.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
+    const get = vi.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
       if (url.endsWith('/books/OL1M.json')) return { identifiers: { amazon: ['B000000001'] } } as never;
       return { key: '/works/OL82537W', description: 'About' } as never;
     });
@@ -174,8 +174,8 @@ describe('Open Library extra fields', () => {
   });
 
   it('keeps the book when the edition request fails', async () => {
-    const get = jest.spyOn(baseApi, 'apiGet').mockRejectedValue(new Error('offline'));
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const get = vi.spyOn(baseApi, 'apiGet').mockRejectedValue(new Error('offline'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const book = api.createBookItem(work);
     expect(await api.getBookDetails(book)).toBe(book);
     get.mockRestore();
@@ -201,7 +201,7 @@ describe('Open Library first publication year and Dewey number (#104 #97)', () =
     editions: { numFound: 1, docs: [{ key: '/books/OL1M', publish_date: ['1990'] }] },
   };
   const select = async (edition: object) => {
-    const get = jest.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
+    const get = vi.spyOn(baseApi, 'apiGet').mockImplementation(async url => {
       return (url.endsWith('/books/OL1M.json') ? edition : {}) as never;
     });
     const book = await api.getBookDetails(api.createBookItem(work));

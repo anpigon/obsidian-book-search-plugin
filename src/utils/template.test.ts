@@ -1,7 +1,7 @@
 import { Book } from '@models/book.model';
 import { executeInlineScriptsTemplates } from './template';
 
-jest.mock('obsidian', () => ({}), { virtual: true });
+vi.mock('obsidian', () => ({}));
 
 describe('executeInlineScriptsTemplates', () => {
   const book: Book = {

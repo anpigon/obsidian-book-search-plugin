@@ -9,7 +9,7 @@ import {
 import { DefaultFrontmatterKeyType } from '@settings/settings';
 
 // utils.ts imports an enum from the settings tab, which needs the Obsidian runtime.
-jest.mock('@settings/settings', () => ({
+vi.mock('@settings/settings', () => ({
   DefaultFrontmatterKeyType: { snakeCase: 'Snake Case', camelCase: 'Camel Case' },
 }));
 

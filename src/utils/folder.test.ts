@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest';
 import { App } from 'obsidian';
 import { ensureFolderExists } from './folder';
 
 function createFakeApp(existing: string[] = []) {
   const folders = new Set(existing);
-  const createFolder = jest.fn(async (path: string) => {
+  const createFolder = vi.fn(async (path: string) => {
     if (folders.has(path)) throw new Error('Folder already exists.');
     folders.add(path);
   });
@@ -45,7 +46,7 @@ describe('ensureFolderExists (#102 #113 #133 #106 #112)', () => {
 
   it('tolerates a folder created concurrently', async () => {
     const { app, folders } = createFakeApp();
-    (app.vault.createFolder as jest.Mock).mockImplementationOnce(async (path: string) => {
+    (app.vault.createFolder as Mock).mockImplementationOnce(async (path: string) => {
       folders.add(path);
       throw new Error('Folder already exists.');
     });
@@ -70,7 +71,7 @@ describe('ensureFolderExists (#102 #113 #133 #106 #112)', () => {
 
   it('rethrows other failures', async () => {
     const { app } = createFakeApp();
-    (app.vault.createFolder as jest.Mock).mockRejectedValueOnce(new Error('EACCES'));
+    (app.vault.createFolder as Mock).mockRejectedValueOnce(new Error('EACCES'));
     await expect(ensureFolderExists(app, 'Books')).rejects.toThrow('EACCES');
   });
 });

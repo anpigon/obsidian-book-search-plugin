@@ -3,7 +3,7 @@ import { appendBlock, appendToNote, getOrCreateNote, DEFAULT_APPEND_TEMPLATE } f
 import { makeAppendNotePath, makeNoteName, replaceVariableSyntax } from './utils';
 import type { App, TFile } from 'obsidian';
 
-jest.mock('@settings/settings', () => jest.fn());
+vi.mock('@settings/settings', () => ({}));
 
 const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank Herbert'], publishDate: '1965' };
 
@@ -19,7 +19,7 @@ function fakeApp(initial: Record<string, string> = {}) {
     },
     getMarkdownFiles: () => [...notes.keys()].map(file),
     createFolder: async (path: string) => void folders.add(path),
-    create: jest.fn(async (path: string, data: string) => {
+    create: vi.fn(async (path: string, data: string) => {
       if (notes.has(path)) throw new Error('File already exists.');
       notes.set(path, data);
       return file(path);

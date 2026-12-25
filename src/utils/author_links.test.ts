@@ -5,8 +5,8 @@ import { refreshNote, KEEP_LINE } from '@utils/refresh_note';
 import { executeInlineScriptsTemplates } from '@utils/template';
 import { makeFileName, makeNotePath, replaceVariableSyntax } from '@utils/utils';
 
-jest.mock('@settings/settings', () => ({ DefaultFrontmatterKeyType: { camelCase: 'Camel Case' } }));
-jest.mock('obsidian', () => ({ Notice: class {} }));
+vi.mock('@settings/settings', () => ({ DefaultFrontmatterKeyType: { camelCase: 'Camel Case' } }));
+vi.mock('obsidian', () => ({ Notice: class {} }));
 
 const authorsOf = (count: number) => ['Ann', 'Bob', 'Cid', 'Dee', 'Eve'].slice(0, count);
 const book = (authors?: string[]): Book => ({ title: 'T', author: (authors ?? []).join(','), authors });

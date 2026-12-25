@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest';
 import { requestUrl } from 'obsidian';
 import { ApiRequestError } from './base_api';
 import {
@@ -7,11 +8,11 @@ import {
   GoogleKeyRequiredError,
 } from './google_books_api';
 
-jest.mock('obsidian', () => ({
-  requestUrl: jest.fn(),
+vi.mock('obsidian', () => ({
+  requestUrl: vi.fn(),
 }));
 
-const mockedRequestUrl = requestUrl as jest.MockedFunction<typeof requestUrl>;
+const mockedRequestUrl = requestUrl as MockedFunction<typeof requestUrl>;
 
 function response(status: number, json: unknown = {}) {
   return { status, json, headers: {} } as Awaited<ReturnType<typeof requestUrl>>;
@@ -43,7 +44,7 @@ describe('describeGoogleBooksError (#152 #73 #128 #163 #121 #159 #120 #164)', ()
 describe('GoogleBooksApi error messages', () => {
   beforeEach(() => {
     mockedRequestUrl.mockReset();
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   it.each([429, 403])('flags a %i without a key, so the notice can offer to switch', async status => {
@@ -69,7 +70,9 @@ describe('GoogleBooksApi error messages', () => {
 });
 
 describe('GoogleBooksApi.checkConnection', () => {
-  beforeEach(() => mockedRequestUrl.mockReset());
+  beforeEach(() => {
+    mockedRequestUrl.mockReset();
+  });
 
   it('sends a real request including the key and reports success', async () => {
     mockedRequestUrl.mockResolvedValueOnce(response(200, { totalItems: 1, items: [] }));
