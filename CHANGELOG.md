@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.19.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.18.1...0.19.0) (2026-12-25)
+
+
+### Features
+
+* show the settings in Obsidian's settings search ([f2850a4](https://github.com/anpigon/obsidian-book-search-plugin/commit/f2850a43d724964db74fdc1d6638c27723f2fc6b))
+
+
+### Bug Fixes
+
+* keep a key that is typed while another one is being saved ([530d910](https://github.com/anpigon/obsidian-book-search-plugin/commit/530d9104be9db450bb0a5e25a2db08fa94a17322))
+
 ## [0.18.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.18.0...0.18.1) (2026-12-25)
 
 
