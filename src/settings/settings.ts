@@ -1,6 +1,15 @@
 import { DEFAULT_APPEND_TEMPLATE } from '@utils/append_note';
 import { replaceDateInString } from '@utils/utils';
-import { App, Notice, PluginSettingTab, Setting, TextComponent } from 'obsidian';
+import {
+  App,
+  Notice,
+  PluginSettingTab,
+  requireApiVersion,
+  Setting,
+  SettingDefinitionGroup,
+  SettingDefinitionRender,
+  TextComponent,
+} from 'obsidian';
 
 import { GoogleBooksApi } from '@apis/google_books_api';
 import { KakaoBooksApi } from '@apis/kakao_books_api';
@@ -69,427 +78,345 @@ export const DEFAULT_SETTINGS: BookSearchPluginSettings = {
   naverShutdownMigrated: false,
 };
 
+type SettingKey<T> = {
+  [K in keyof BookSearchPluginSettings]: BookSearchPluginSettings[K] extends T ? K : never;
+}[keyof BookSearchPluginSettings];
+
+type SettingRow = SettingDefinitionRender & { visible?: () => boolean };
+type SettingRows = SettingDefinitionGroup & { items: SettingRow[] };
+
 export class BookSearchSettingTab extends PluginSettingTab {
+  private legacyRows: { row: SettingRow; setting: Setting }[] = [];
+
   constructor(
     app: App,
     private plugin: BookSearchPlugin,
   ) {
     super(app, plugin);
+    this.containerEl.addClass('book-search-plugin__settings');
   }
 
-  private createGeneralSettings(containerEl) {
-    this.createFileLocationSetting(containerEl);
-    this.createFileNameFormatSetting(containerEl);
+  // Obsidian 1.13 and later draws the tab from these rows and finds them in the settings search.
+  getSettingDefinitions(): (SettingRow | SettingRows)[] {
+    return [
+      ...this.noteRows(),
+      { type: 'group', heading: 'Append to note', items: this.appendRows() },
+      { type: 'group', heading: 'Search', items: this.searchRows() },
+      { type: 'group', heading: 'Cover images', items: this.coverRows() },
+      { type: 'group', heading: 'Kakao API', items: this.kakaoRows() },
+      { type: 'group', heading: 'Google API', items: this.googleRows() },
+    ];
   }
 
-  private createHeader(title: string, containerEl: HTMLElement) {
-    return new Setting(containerEl).setName(title).setHeading();
-  }
-
-  private createFileLocationSetting(containerEl) {
-    new Setting(containerEl)
-      .setName('New file location')
-      .setDesc('New book notes will be placed here. Variables work, e.g. Books/{{author}}.')
-      .addSearch(cb => {
-        try {
-          new FolderSuggest(this.app, cb.inputEl);
-        } catch (e) {
-          console.error(e); // Improved error handling
-        }
-        cb.setPlaceholder('Example: Books/{{author}}')
-          .setValue(this.plugin.settings.folder)
-          .onChange(new_folder => {
-            this.plugin.settings.folder = new_folder;
-            this.plugin.saveSettings();
-          });
-      });
-  }
-
-  private createFileNameFormatSetting(containerEl) {
-    const newFileNameHint = document.createDocumentFragment().createEl('code', {
-      text: replaceDateInString(this.plugin.settings.fileNameFormat) || '{{title}} - {{author}}',
-    });
-    new Setting(containerEl)
-      .setClass('book-search-plugin__settings--new_file_name')
-      .setName('New file name')
-      .setDesc('Enter the file name format. Use / to create subfolders, e.g. {{author}}/{{title}}.')
-      .addSearch(cb => {
-        try {
-          new FileNameFormatSuggest(this.app, cb.inputEl);
-        } catch (e) {
-          console.error(e); // Improved error handling
-        }
-        cb.setPlaceholder('Example: {{title}} - {{author}}')
-          .setValue(this.plugin.settings.fileNameFormat)
-          .onChange(newValue => {
-            this.plugin.settings.fileNameFormat = newValue?.trim();
-            this.plugin.saveSettings();
-
-            newFileNameHint.setText(replaceDateInString(newValue) || '{{title}} - {{author}}');
-          });
-      });
-    containerEl
-      .createEl('div', {
-        cls: ['setting-item-description', 'book-search-plugin__settings--new_file_name_hint'],
-      })
-      .append(newFileNameHint);
-  }
-
-  private createTemplateFileSetting(containerEl: HTMLElement) {
-    const templateFileDesc = document.createDocumentFragment();
-    templateFileDesc.createDiv({ text: 'Files will be available as templates.' });
-    templateFileDesc.createEl('a', {
-      text: 'Example template',
-      href: `${docUrl}#example-template`,
-    });
-    new Setting(containerEl)
-      .setName('Template file')
-      .setDesc(templateFileDesc)
-      .addSearch(cb => {
-        try {
-          new FileSuggest(this.app, cb.inputEl);
-        } catch {
-          // eslint-disable
-        }
-        cb.setPlaceholder('Example: templates/template-file')
-          .setValue(this.plugin.settings.templateFile)
-          .onChange(newTemplateFile => {
-            this.plugin.settings.templateFile = newTemplateFile;
-            this.plugin.saveSettings();
-          });
-      });
-  }
-
-  private createCategorySetting(containerEl: HTMLElement) {
-    new Setting(containerEl)
-      .setName('Your categories')
-      .setDesc(
-        'One category per line. When set, you choose one of them for each book, and it replaces the categories from the service. Leave empty to turn this off.',
-      )
-      .addTextArea(textArea => {
-        textArea.inputEl.rows = 6;
-        textArea
-          .setPlaceholder('Leadership\nStrategy')
-          .setValue(this.plugin.settings.categoryList)
-          .onChange(value => {
-            this.plugin.settings.categoryList = value;
-            this.plugin.saveSettings();
-          });
-      });
-  }
-
-  private createAppendSettings(containerEl: HTMLElement) {
-    this.createHeader('Append to note', containerEl);
-    new Setting(containerEl)
-      .setName('Note to append to')
-      .setDesc(
-        'The "Append book to note" command adds each book to the end of this note, and creates it if needed. Variables work, e.g. Daily/{{DATE:YYYY-MM-DD}}.',
-      )
-      .addSearch(cb => {
-        try {
-          new FileSuggest(this.app, cb.inputEl);
-        } catch {
-          // eslint-disable
-        }
-        cb.setPlaceholder('Example: Antilibrary')
-          .setValue(this.plugin.settings.appendNotePath)
-          .onChange(value => {
-            this.plugin.settings.appendNotePath = value;
-            this.plugin.saveSettings();
-          });
-      });
-    new Setting(containerEl)
-      .setName('Append template file')
-      .setDesc(
-        `Text added for each book. When empty: ${DEFAULT_APPEND_TEMPLATE}. {{noteName}} is the file name of the book note; a {{title}} link breaks when the file name format differs from the title.`,
-      )
-      .addSearch(cb => {
-        try {
-          new FileSuggest(this.app, cb.inputEl);
-        } catch {
-          // eslint-disable
-        }
-        cb.setPlaceholder('Example: templates/append-template')
-          .setValue(this.plugin.settings.appendTemplateFile)
-          .onChange(value => {
-            this.plugin.settings.appendTemplateFile = value;
-            this.plugin.saveSettings();
-          });
-      });
-  }
-
+  // Obsidian before 1.13 calls this instead, so it draws the same rows.
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.classList.add('book-search-plugin__settings');
+    this.legacyRows = [];
 
-    this.createGeneralSettings(containerEl);
-    this.createTemplateFileSetting(containerEl);
-    this.createCategorySetting(containerEl);
-    this.createAppendSettings(containerEl);
+    const addRow = (row: SettingRow) => {
+      const setting = new Setting(containerEl).setName(row.name).setDesc(row.desc ?? '');
+      row.render(setting, undefined);
+      this.legacyRows.push({ row, setting });
+    };
+    this.getSettingDefinitions().forEach(definition => {
+      if (!('items' in definition)) return addRow(definition);
+      new Setting(containerEl).setName(definition.heading).setHeading();
+      definition.items.forEach(addRow);
+    });
+    this.refreshVisibility();
+  }
 
-    // Service Provider
-    const providerRows: { locale?: Setting; edgeCurl?: Setting; askForLocale?: Setting } = {};
-    const hideServiceProviderExtraSettingDropdown = () => {
-      providerRows.locale?.settingEl.addClass('book-search-plugin__hide');
-    };
-    const showServiceProviderExtraSettingDropdown = () => {
-      providerRows.locale?.settingEl.removeClass('book-search-plugin__hide');
-    };
-    const hideCoverImageEdgeCurlToggle = () => {
-      providerRows.edgeCurl?.settingEl.addClass('book-search-plugin__hide');
-    };
-    const showCoverImageEdgeCurlToggle = () => {
-      providerRows.edgeCurl?.settingEl.removeClass('book-search-plugin__hide');
-    };
+  // Draws the tab again after a setting was changed outside of it.
+  refresh(): void {
+    if (requireApiVersion('1.13.0')) this.update();
+    else this.display();
+  }
 
-    const toggleServiceProviderExtraSettings = (
-      serviceProvider: ServiceProvider = this.plugin.settings?.serviceProvider,
-    ) => {
+  private refreshVisibility(): void {
+    if (requireApiVersion('1.13.0')) return this.refreshDomState();
+    this.legacyRows.forEach(({ row, setting }) =>
+      setting.settingEl.toggleClass('book-search-plugin__hide', row.visible?.() === false),
+    );
+  }
+
+  private async save<K extends keyof BookSearchPluginSettings>(key: K, value: BookSearchPluginSettings[K]) {
+    this.plugin.settings[key] = value;
+    await this.plugin.saveSettings();
+  }
+
+  private toggleRow(key: SettingKey<boolean>, name: string, desc: string, visible?: () => boolean): SettingRow {
+    return {
+      name,
+      desc,
+      visible,
+      render: setting => {
+        setting.addToggle(toggle =>
+          toggle.setValue(this.plugin.settings[key]).onChange(value => void this.save(key, value)),
+        );
+      },
+    };
+  }
+
+  private pathRow(
+    key: SettingKey<string>,
+    name: string,
+    desc: string | DocumentFragment,
+    placeholder: string,
+    Suggest: typeof FileSuggest | typeof FolderSuggest,
+  ): SettingRow {
+    return {
+      name,
+      desc,
+      render: setting => {
+        setting.addSearch(search => {
+          new Suggest(this.app, search.inputEl);
+          search
+            .setPlaceholder(placeholder)
+            .setValue(this.plugin.settings[key])
+            .onChange(value => void this.save(key, value.trim()));
+        });
+      },
+    };
+  }
+
+  private noteRows(): SettingRow[] {
+    const templateFileDesc = createFragment(desc => {
+      desc.createDiv({ text: 'Files will be available as templates.' });
+      desc.createEl('a', { text: 'Example template', href: `${docUrl}#example-template` });
+    });
+    return [
+      this.pathRow(
+        'folder',
+        'New file location',
+        'New book notes will be placed here. Variables work, e.g. Books/{{author}}.',
+        'Example: Books/{{author}}',
+        FolderSuggest,
+      ),
+      {
+        name: 'New file name',
+        desc: 'Enter the file name format. Use / to create subfolders, e.g. {{author}}/{{title}}.',
+        render: setting => this.renderFileName(setting),
+      },
+      this.pathRow('templateFile', 'Template file', templateFileDesc, 'Example: templates/template-file', FileSuggest),
+      this.toggleRow(
+        'openPageOnCompletion',
+        'Open new book note',
+        'Enable or disable the automatic opening of the note on creation.',
+      ),
+      {
+        name: 'Your categories',
+        desc: 'One category per line. When set, you choose one of them for each book, and it replaces the categories from the service. Leave empty to turn this off.',
+        render: setting => {
+          setting.addTextArea(textArea => {
+            textArea.inputEl.rows = 6;
+            textArea
+              .setPlaceholder('Leadership\nStrategy')
+              .setValue(this.plugin.settings.categoryList)
+              .onChange(value => void this.save('categoryList', value));
+          });
+        },
+      },
+    ];
+  }
+
+  private renderFileName(setting: Setting): void {
+    const preview = (format: string) => replaceDateInString(format) || '{{title}} - {{author}}';
+    const hint = setting.descEl
+      .createDiv({ cls: 'book-search-plugin__settings--new_file_name_hint' })
+      .createEl('code', { text: preview(this.plugin.settings.fileNameFormat) });
+    setting.addSearch(search => {
+      new FileNameFormatSuggest(this.app, search.inputEl);
+      search
+        .setPlaceholder('Example: {{title}} - {{author}}')
+        .setValue(this.plugin.settings.fileNameFormat)
+        .onChange(value => {
+          hint.setText(preview(value));
+          void this.save('fileNameFormat', value.trim());
+        });
+    });
+  }
+
+  private appendRows(): SettingRow[] {
+    return [
+      this.pathRow(
+        'appendNotePath',
+        'Note to append to',
+        'The "Append book to note" command adds each book to the end of this note, and creates it if needed. Variables work, e.g. Daily/{{DATE:YYYY-MM-DD}}.',
+        'Example: Antilibrary',
+        FileSuggest,
+      ),
+      this.pathRow(
+        'appendTemplateFile',
+        'Append template file',
+        `Text added for each book. When empty: ${DEFAULT_APPEND_TEMPLATE}. {{noteName}} is the file name of the book note; a {{title}} link breaks when the file name format differs from the title.`,
+        'Example: templates/append-template',
+        FileSuggest,
+      ),
+    ];
+  }
+
+  private searchRows(): SettingRow[] {
+    const usesLocale = () => providerUsesLocale(this.plugin.settings.serviceProvider);
+    return [
+      {
+        name: 'Service provider',
+        desc: 'Choose the service provider you want to use to search your books. Open Library works without an API key; Google Books requires one.',
+        render: setting => {
+          setting.setClass('book-search-plugin__settings--service_provider').addDropdown(dropdown =>
+            dropdown
+              .addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`)
+              .addOption(ServiceProvider.kakao, `${ServiceProvider.kakao} (Korean)`)
+              .addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`)
+              .setValue(this.plugin.settings.serviceProvider ?? DEFAULT_SETTINGS.serviceProvider)
+              .onChange(value => {
+                void this.save('serviceProvider', value as ServiceProvider);
+                this.refreshVisibility();
+              }),
+          );
+        },
+      },
+      {
+        name: 'Preferred locale',
+        desc: 'Sets the preferred locale to use when searching for books.',
+        visible: usesLocale,
+        render: setting => this.renderLocale(setting),
+      },
       // The per-search locale prompt only applies to providers that use a locale.
-      providerRows.askForLocale?.settingEl.toggleClass(
-        'book-search-plugin__hide',
-        !providerUsesLocale(serviceProvider),
-      );
-      if (serviceProvider === ServiceProvider.kakao) {
-        hideServiceProviderExtraSettingDropdown();
-        hideCoverImageEdgeCurlToggle();
-      } else if (serviceProvider === ServiceProvider.openlibrary) {
-        showServiceProviderExtraSettingDropdown();
-        hideCoverImageEdgeCurlToggle();
-      } else {
-        showServiceProviderExtraSettingDropdown();
-        showCoverImageEdgeCurlToggle();
-      }
-    };
-    new Setting(containerEl)
-      .setName('Service provider')
-      .setDesc(
-        'Choose the service provider you want to use to search your books. Open Library works without an API key; Google Books requires one.',
-      )
-      .setClass('book-search-plugin__settings--service_provider')
-      .addDropdown(dropDown => {
-        dropDown.addOption(ServiceProvider.google, `${ServiceProvider.google} (Global)`);
-        dropDown.addOption(ServiceProvider.kakao, `${ServiceProvider.kakao} (Korean)`);
-        dropDown.addOption(ServiceProvider.openlibrary, `${ServiceProvider.openlibrary} (Global)`);
-        dropDown.setValue(this.plugin.settings?.serviceProvider ?? DEFAULT_SETTINGS.serviceProvider);
-        dropDown.onChange(async value => {
-          const newValue = value as ServiceProvider;
-          toggleServiceProviderExtraSettings(newValue);
-          this.plugin.settings['serviceProvider'] = newValue;
-          await this.plugin.saveSettings();
-        });
+      this.toggleRow(
+        'askForLocale',
+        'Ask for locale',
+        'Toggle to enable or disable asking for the locale every time a search is made.',
+        usesLocale,
+      ),
+      this.toggleRow(
+        'useSelectionAsQuery',
+        'Use selected text as search query',
+        'Fill the search box with the text selected in the editor.',
+      ),
+    ];
+  }
+
+  private renderLocale(setting: Setting): void {
+    setting.addDropdown(dropdown => {
+      const defaultLocale = window.moment.locale();
+      dropdown.addOption(defaultLocale, `${languages[defaultLocale] || defaultLocale} (Default locale)`);
+      window.moment.locales().forEach(locale => {
+        const localeName = languages[locale];
+        if (localeName && locale !== defaultLocale) dropdown.addOption(locale, localeName);
       });
-    toggleServiceProviderExtraSettings();
+      const localeValue = this.plugin.settings.localePreference;
+      dropdown
+        .setValue(localeValue === DEFAULT_SETTINGS.localePreference ? defaultLocale : localeValue)
+        .onChange(value => void this.save('localePreference', value));
+    });
+  }
 
-    providerRows.locale = new Setting(containerEl)
-      .setName('Preferred locale')
-      .setDesc('Sets the preferred locale to use when searching for books.')
-      .addDropdown(dropDown => {
-        const defaultLocale = window.moment.locale();
-        dropDown.addOption(defaultLocale, `${languages[defaultLocale] || defaultLocale} (Default locale)`);
-        window.moment.locales().forEach(locale => {
-          const localeName = languages[locale];
-          if (localeName && locale !== defaultLocale) dropDown.addOption(locale, localeName);
-        });
-        const localeValue = this.plugin.settings.localePreference;
-        dropDown
-          .setValue(localeValue === DEFAULT_SETTINGS.localePreference ? defaultLocale : localeValue)
-          .onChange(async value => {
-            const newValue = value;
-            this.plugin.settings.localePreference = newValue;
-            await this.plugin.saveSettings();
-          });
+  private coverRows(): SettingRow[] {
+    return [
+      this.toggleRow(
+        'showCoverImageInSearch',
+        'Show cover images in search',
+        'Toggle to show or hide cover images in the search results.',
+      ),
+      this.toggleRow(
+        'enableCoverImageEdgeCurl',
+        'Enable cover image edge curl effect',
+        'Toggle to show or hide page curl effect in cover images.',
+        () => this.plugin.settings.serviceProvider === ServiceProvider.google,
+      ),
+      this.toggleRow(
+        'enableCoverImageSave',
+        'Enable cover image save',
+        'Toggle to enable or disable saving cover images in notes.',
+      ),
+      this.pathRow(
+        'coverImagePath',
+        'Cover image path',
+        'Specify the path where cover images should be saved.',
+        'Enter the path (e.g., Images/Covers)',
+        FolderSuggest,
+      ),
+    ];
+  }
+
+  private kakaoRows(): SettingRow[] {
+    const desc = createFragment(desc => {
+      desc.createDiv({
+        text: 'Needed for the "kakao" service provider. Create an app in Kakao Developers and copy its REST API key. Do not share your key with anyone.',
       });
+      desc.createDiv({ text: 'For security reason, saved key is not shown in this field after saved.' });
+    });
+    return [
+      {
+        name: 'Kakao REST API key',
+        desc,
+        render: setting => this.renderKey(setting, 'kakaoApiKey', 'Kakao API key saved'),
+      },
+      {
+        name: 'Kakao status check',
+        desc: 'Sends a real request to Kakao to check whether your saved REST API key works.',
+        render: setting =>
+          this.renderCheck(setting, () => KakaoBooksApi.checkConnection(this.plugin.settings.kakaoApiKey)),
+      },
+    ];
+  }
 
-    new Setting(containerEl)
-      .setName('Open new book note')
-      .setDesc('Enable or disable the automatic opening of the note on creation.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.openPageOnCompletion).onChange(async value => {
-          this.plugin.settings.openPageOnCompletion = value;
-          await this.plugin.saveSettings();
+  private googleRows(): SettingRow[] {
+    const desc = createFragment(desc => {
+      desc.createDiv({ text: 'Set your Books API key. Google Books does not allow searches without one.' });
+      desc.createDiv({ text: 'For security reason, saved API key is not shown in this textarea after saved.' });
+    });
+    return [
+      {
+        name: 'About the Google API key',
+        desc: 'Make sure you understand Google Cloud API key security before you use this field.',
+        render: () => {},
+      },
+      {
+        name: 'Status check',
+        desc: 'Sends a real request to Google Books to check whether your saved API key works.',
+        render: setting => this.renderCheck(setting, () => GoogleBooksApi.checkConnection(this.plugin.settings.apiKey)),
+      },
+      { name: 'Set API key', desc, render: setting => this.renderKey(setting, 'apiKey', 'API key saved') },
+    ];
+  }
+
+  private renderKey(setting: Setting, key: 'apiKey' | 'kakaoApiKey', savedMessage: string): void {
+    let input: TextComponent;
+    let newKey: string | undefined;
+    setting
+      .addText(text => {
+        input = text;
+        text.inputEl.type = 'password';
+        text.onChange(value => (newKey = value.trim()));
+      })
+      .addButton(button =>
+        button.setButtonText('Save key').onClick(async () => {
+          // The field is cleared after saving, so an untouched field must not overwrite the saved key.
+          if (newKey === undefined) {
+            new Notice('Enter a key first');
+            return;
+          }
+          await this.save(key, newKey);
+          input.setValue('');
+          newKey = undefined;
+          new Notice(savedMessage);
         }),
       );
+  }
 
-    new Setting(containerEl)
-      .setName('Use selected text as search query')
-      .setDesc('Fill the search box with the text selected in the editor.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.useSelectionAsQuery).onChange(async value => {
-          this.plugin.settings.useSelectionAsQuery = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName('Show cover images in search')
-      .setDesc('Toggle to show or hide cover images in the search results.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.showCoverImageInSearch).onChange(async value => {
-          this.plugin.settings.showCoverImageInSearch = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    // A toggle whether or not to ask for the locale every time a search is made
-    providerRows.askForLocale = new Setting(containerEl)
-      .setName('Ask for locale')
-      .setDesc('Toggle to enable or disable asking for the locale every time a search is made.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.askForLocale).onChange(async value => {
-          this.plugin.settings.askForLocale = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    providerRows.edgeCurl = new Setting(containerEl)
-      .setName('Enable cover image edge curl effect')
-      .setDesc('Toggle to show or hide page curl effect in cover images.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.enableCoverImageEdgeCurl).onChange(async value => {
-          this.plugin.settings.enableCoverImageEdgeCurl = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    // Settings created after the provider dropdown must be shown/hidden for the current provider on first render too.
-    toggleServiceProviderExtraSettings();
-
-    new Setting(containerEl)
-      .setName('Enable cover image save')
-      .setDesc('Toggle to enable or disable saving cover images in notes.')
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.enableCoverImageSave).onChange(async value => {
-          this.plugin.settings.enableCoverImageSave = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName('Cover image path')
-      .setDesc('Specify the path where cover images should be saved.')
-      .addSearch(cb => {
+  private renderCheck(setting: Setting, check: () => Promise<{ message: string }>): void {
+    setting.addButton(button =>
+      button.setButtonText('API check').onClick(async () => {
+        button.setDisabled(true).setButtonText('Checking...');
         try {
-          new FolderSuggest(this.app, cb.inputEl);
-        } catch {
-          // eslint-disable
+          const { message } = await check();
+          new Notice(message, 10000);
+        } finally {
+          button.setDisabled(false).setButtonText('API check');
         }
-        cb.setPlaceholder('Enter the path (e.g., Images/Covers)')
-          .setValue(this.plugin.settings.coverImagePath)
-          .onChange(async value => {
-            this.plugin.settings.coverImagePath = value.trim();
-            await this.plugin.saveSettings();
-          });
-      });
-
-    // Kakao API Settings
-    this.createHeader('Kakao API', containerEl);
-    const kakaoDesc = document.createDocumentFragment();
-    kakaoDesc.createDiv({
-      text: 'Needed for the "kakao" service provider. Create an app in Kakao Developers and copy its REST API key. Do not share your key with anyone.',
-    });
-    kakaoDesc.createDiv({ text: 'For security reason, saved key is not shown in this field after saved.' });
-    let tempKakaoKey = '';
-    let kakaoKeyEdited = false;
-    let kakaoKeyInput: TextComponent | undefined;
-    new Setting(containerEl)
-      .setName('Kakao REST API key')
-      .setDesc(kakaoDesc)
-      .addText(text => {
-        kakaoKeyInput = text;
-        text.inputEl.type = 'password';
-        text.setValue('').onChange(value => {
-          tempKakaoKey = value.trim();
-          kakaoKeyEdited = true;
-        });
-      })
-      .addButton(button => {
-        button.setButtonText('Save key').onClick(async () => {
-          // The field is cleared after saving, so an untouched field must not overwrite the saved key.
-          if (!kakaoKeyEdited) {
-            new Notice('Enter a key first');
-            return;
-          }
-          this.plugin.settings.kakaoApiKey = tempKakaoKey;
-          await this.plugin.saveSettings();
-          tempKakaoKey = '';
-          kakaoKeyEdited = false;
-          kakaoKeyInput?.setValue('');
-          new Notice('Kakao API key saved');
-        });
-      });
-    new Setting(containerEl)
-      .setName('Kakao status check')
-      .setDesc('Sends a real request to Kakao to check whether your saved REST API key works.')
-      .addButton(button => {
-        button.setButtonText('API check').onClick(async () => {
-          button.setDisabled(true).setButtonText('Checking...');
-          try {
-            const { message } = await KakaoBooksApi.checkConnection(this.plugin.settings.kakaoApiKey);
-            new Notice(message, 10000);
-          } finally {
-            button.setDisabled(false).setButtonText('API check');
-          }
-        });
-      });
-
-    // Google API Settings
-    this.createHeader('Google API', containerEl);
-    new Setting(containerEl)
-      .setName('About the Google API key')
-      .setDesc('Make sure you understand Google Cloud API key security before you use this field.');
-
-    new Setting(containerEl)
-      .setName('Status check')
-      .setDesc('Sends a real request to Google Books to check whether your saved API key works.')
-      .addButton(button => {
-        button.setButtonText('API check').onClick(async () => {
-          button.setDisabled(true).setButtonText('Checking...');
-          try {
-            const { message } = await GoogleBooksApi.checkConnection(this.plugin.settings.apiKey);
-            new Notice(message, 10000);
-          } finally {
-            button.setDisabled(false).setButtonText('API check');
-          }
-        });
-      });
-
-    const googleAPISetDesc = document.createDocumentFragment();
-    googleAPISetDesc.createDiv({
-      text: 'Set your Books API key. Google Books does not allow searches without one.',
-    });
-    googleAPISetDesc.createDiv({
-      text: 'For security reason, saved API key is not shown in this textarea after saved.',
-    });
-    let tempKeyValue = '';
-    let googleKeyEdited = false;
-    let googleKeyInput: TextComponent | undefined;
-    new Setting(containerEl)
-      .setName('Set API key')
-      .setDesc(googleAPISetDesc)
-      .addText(text => {
-        googleKeyInput = text;
-        text.inputEl.type = 'password';
-        text.setValue('').onChange(async value => {
-          tempKeyValue = value;
-          googleKeyEdited = true;
-        });
-      })
-      .addButton(button => {
-        button.setButtonText('Save key').onClick(async () => {
-          // The field is cleared after saving, so an untouched field must not overwrite the saved key.
-          if (!googleKeyEdited) {
-            new Notice('Enter a key first');
-            return;
-          }
-          this.plugin.settings.apiKey = tempKeyValue;
-          await this.plugin.saveSettings();
-          tempKeyValue = '';
-          googleKeyEdited = false;
-          googleKeyInput?.setValue('');
-          new Notice('API key saved');
-        });
-      });
+      }),
+    );
   }
 }
