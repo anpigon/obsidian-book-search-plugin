@@ -298,3 +298,29 @@ describe('{{authorLinks}} from a template file', () => {
     );
   });
 });
+
+describe('a template file that gives no text', () => {
+  const EMPTY_NOTICE = 'The template "template.md" is missing or empty, so the new note is empty.';
+
+  it.each([
+    ['is missing', {}],
+    ['is empty', { 'template.md': '\n' }],
+  ])('is reported when it %s, and the note is still created', async (_, files) => {
+    const { plugin, notes, leaf } = setup(files, { templateFile: 'template.md' });
+    await plugin.createNewBookNote();
+    expect(notes.get(NOTE_PATH)).toBe('');
+    expect(mockNotices).toEqual([EMPTY_NOTICE]);
+    expect(leaf.openFile).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a template with text', { 'template.md': '# {{title}}' }, { templateFile: 'template.md' }],
+    ['no template file', {}, {}],
+    ['no template file and no default properties', {}, { useDefaultFrontmatter: false }],
+  ])('shows no notice with %s', async (_, files, settings) => {
+    const { plugin, notes } = setup(files, settings);
+    await plugin.createNewBookNote();
+    expect(notes.has(NOTE_PATH)).toBe(true);
+    expect(mockNotices).toEqual([]);
+  });
+});

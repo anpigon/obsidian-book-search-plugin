@@ -262,6 +262,11 @@ export default class BookSearchPlugin extends Plugin {
       }
 
       const renderedContents = await this.getRenderedContents(book);
+      const { templateFile } = this.settings;
+      if (templateFile && !renderedContents.trim()) {
+        this.showNotice(`The template "${templateFile}" is missing or empty, so nothing was inserted.`);
+        return;
+      }
       // Add the metadata to the existing frontmatter (if any) instead of creating a second frontmatter block.
       const { editor } = markdownView;
       const insertions = createMetadataInsertions(editor.getValue(), renderedContents);
@@ -409,6 +414,10 @@ export default class BookSearchPlugin extends Plugin {
 
       // if use Templater plugin
       await useTemplaterPluginInFile(this.app, targetFile);
+      const { templateFile } = this.settings;
+      if (templateFile && !renderedContents.trim()) {
+        this.showNotice(`The template "${templateFile}" is missing or empty, so the new note is empty.`);
+      }
       this.openNewBookNote(targetFile);
     } catch (err) {
       console.warn(err);
