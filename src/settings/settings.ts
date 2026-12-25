@@ -398,9 +398,13 @@ export class BookSearchSettingTab extends PluginSettingTab {
             new Notice('Enter a key first');
             return;
           }
-          await this.save(key, newKey);
-          input.setValue('');
-          newKey = undefined;
+          const savedKey = newKey;
+          await this.save(key, savedKey);
+          // Keep what was typed while saving.
+          if (newKey === savedKey) {
+            input.setValue('');
+            newKey = undefined;
+          }
           new Notice(savedMessage);
         }),
       );
