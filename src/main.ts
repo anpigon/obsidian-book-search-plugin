@@ -261,10 +261,10 @@ export default class BookSearchPlugin extends Plugin {
         return;
       }
 
-      const renderedContents = await this.getRenderedContents(book);
       const { templateFile } = this.settings;
+      const renderedContents = await this.getRenderedContents(book);
       if (templateFile && !renderedContents.trim()) {
-        this.showNotice(`The template "${templateFile}" is missing or empty, so nothing was inserted.`);
+        this.showNotice(`Nothing was inserted: the template "${templateFile}" is missing or gave no text.`);
         return;
       }
       // Add the metadata to the existing frontmatter (if any) instead of creating a second frontmatter block.
@@ -401,6 +401,7 @@ export default class BookSearchPlugin extends Plugin {
       // Looked up before rendering, which downloads the cover.
       const existing = this.findExistingNote(book);
       if (existing) return await this.handleExistingNote(book, existing);
+      const { templateFile } = this.settings;
       const renderedContents = await this.getRenderedContents(book);
 
       // create new File
@@ -414,9 +415,8 @@ export default class BookSearchPlugin extends Plugin {
 
       // if use Templater plugin
       await useTemplaterPluginInFile(this.app, targetFile);
-      const { templateFile } = this.settings;
       if (templateFile && !renderedContents.trim()) {
-        this.showNotice(`The template "${templateFile}" is missing or empty, so the new note is empty.`);
+        this.showNotice(`The new note is empty: the template "${templateFile}" is missing or gave no text.`);
       }
       this.openNewBookNote(targetFile);
     } catch (err) {
