@@ -2,7 +2,7 @@ import { Book } from '@models/book.model';
 import { makeCoverImageName, makeFileName, makeNotePath } from './utils';
 
 // utils.ts imports an enum from the settings tab, which needs the Obsidian runtime.
-jest.mock('@settings/settings', () => jest.fn());
+vi.mock('@settings/settings', () => ({}));
 
 const book: Book = {
   title: 'Either/Or',
@@ -53,7 +53,7 @@ describe('makeNotePath', () => {
         const moment = { add: () => moment, format: () => '2026/12' };
         return moment;
       }) as unknown as typeof window.moment;
-      window.moment.duration = jest.fn();
+      window.moment.duration = vi.fn();
 
       expect(makeNotePath(book, '{{DATE:YYYY/MM}}', '{{DATE:YYYY/MM}}')).toBe('202612/202612.md');
     });

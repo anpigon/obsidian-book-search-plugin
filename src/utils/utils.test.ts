@@ -1,7 +1,7 @@
 import { Book } from '@models/book.model';
 import * as utils from './utils';
 
-jest.mock('@settings/settings', () => ({
+vi.mock('@settings/settings', () => ({
   DefaultFrontmatterKeyType: { snakeCase: 'Snake Case', camelCase: 'Camel Case' },
 }));
 

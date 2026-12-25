@@ -1,12 +1,13 @@
+import type { MockedFunction } from 'vitest';
 import { requestUrl } from 'obsidian';
 import { describeKakaoBooksError, KakaoBooksApi, KAKAO_MISSING_KEY_MESSAGE } from './kakao_books_api';
 import { KakaoBooksResponse } from './models/kakao_books_response';
 
-jest.mock('obsidian', () => ({
-  requestUrl: jest.fn(),
+vi.mock('obsidian', () => ({
+  requestUrl: vi.fn(),
 }));
 
-const mockedRequestUrl = requestUrl as jest.MockedFunction<typeof requestUrl>;
+const mockedRequestUrl = requestUrl as MockedFunction<typeof requestUrl>;
 
 function response(status: number, json: unknown = {}, headers: Record<string, string> = {}) {
   return { status, json, headers } as Awaited<ReturnType<typeof requestUrl>>;
@@ -98,7 +99,7 @@ describe('KakaoBooksApi mapping', () => {
 describe('KakaoBooksApi requests', () => {
   beforeEach(() => {
     mockedRequestUrl.mockReset();
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   it('sends the KakaoAK header and returns the mapped books', async () => {
@@ -149,7 +150,9 @@ describe('describeKakaoBooksError', () => {
 });
 
 describe('KakaoBooksApi.checkConnection', () => {
-  beforeEach(() => mockedRequestUrl.mockReset());
+  beforeEach(() => {
+    mockedRequestUrl.mockReset();
+  });
 
   it('does not send a request without a key', async () => {
     const result = await KakaoBooksApi.checkConnection('');

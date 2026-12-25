@@ -3,8 +3,8 @@ import { escapeScriptValue, escapeTemplateTags } from './escape_template_tags';
 import { replaceVariableSyntax } from './utils';
 import { executeInlineScriptsTemplates } from './template';
 
-jest.mock('@settings/settings', () => jest.fn());
-jest.mock('obsidian', () => ({}), { virtual: true });
+vi.mock('@settings/settings', () => ({}));
+vi.mock('obsidian', () => ({}));
 
 const book = (over: Partial<Book> = {}): Book => ({ title: 'T', author: 'A', authors: ['A'], ...over });
 // Runs the body of a script block and returns what it assigns to `t`.

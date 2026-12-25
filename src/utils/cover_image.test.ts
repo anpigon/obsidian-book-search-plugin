@@ -3,9 +3,9 @@ import { joinVaultPath, saveBinaryToVault, upgradeToHttps } from './cover_image'
 
 function createFakeApp(files: string[] = [], folders: string[] = []) {
   const entries = new Set([...files, ...folders]);
-  const createBinary = jest.fn(async (path: string) => void entries.add(path));
-  const modifyBinary = jest.fn(async () => undefined);
-  const createFolder = jest.fn(async (path: string) => void entries.add(path));
+  const createBinary = vi.fn(async (path: string) => void entries.add(path));
+  const modifyBinary = vi.fn(async () => undefined);
+  const createFolder = vi.fn(async (path: string) => void entries.add(path));
   const app = {
     vault: {
       getAbstractFileByPath: (path: string) => (entries.has(path) ? { path } : null),

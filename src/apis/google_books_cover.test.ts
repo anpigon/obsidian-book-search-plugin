@@ -1,12 +1,13 @@
+import type { MockedFunction } from 'vitest';
 import { Book } from '@models/book.model';
 import { requestUrl } from 'obsidian';
 import { GoogleBooksApi } from './google_books_api';
 
-jest.mock('obsidian', () => ({
-  requestUrl: jest.fn(),
+vi.mock('obsidian', () => ({
+  requestUrl: vi.fn(),
 }));
 
-const mockedRequestUrl = requestUrl as jest.MockedFunction<typeof requestUrl>;
+const mockedRequestUrl = requestUrl as MockedFunction<typeof requestUrl>;
 
 const THUMBNAIL =
   'http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api';
@@ -32,7 +33,9 @@ describe('GoogleBooksApi.getBookDetails', () => {
   const api = new GoogleBooksApi('default', true);
   const book = { title: 'Flow', author: 'x', coverUrl: THUMBNAIL } as Book;
 
-  beforeEach(() => mockedRequestUrl.mockReset());
+  beforeEach(() => {
+    mockedRequestUrl.mockReset();
+  });
 
   it('uses the larger cover when Google serves a JPEG', async () => {
     mockedRequestUrl.mockResolvedValue(response(200, 'image/jpeg'));
