@@ -116,7 +116,7 @@ export default class BookSearchPlugin extends Plugin {
         new Notice('Could not save the setting. Choose Open Library in the plugin settings.');
       }
       // The notice stays up while settings are opened, so an open tab has to show the new provider.
-      if (this.settingTab.containerEl.isShown()) this.settingTab.display();
+      if (this.settingTab.containerEl.isShown()) this.settingTab.refresh();
     });
     new Notice(content, 30000);
   }
