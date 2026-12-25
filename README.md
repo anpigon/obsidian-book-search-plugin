@@ -121,7 +121,7 @@ The keep line has to be on a line of its own, below the properties. Add it to yo
 
 ```
 ---
-title: "{{title}}"
+title: <%=JSON.stringify(book.title || '')%>
 status: unread
 ---
 
@@ -224,11 +224,11 @@ Please also find a definition of the variables used in this template below (see:
 ```
 ---
 tag: 📚Book
-title: "{{title}}"
-subtitle: "{{subtitle}}"
-author: [{{author}}]
-category: [{{category}}]
-publisher: {{publisher}}
+title: <%=JSON.stringify(book.title || '')%>
+subtitle: <%=JSON.stringify(book.subtitle || '')%>
+author: <%=JSON.stringify(book.authors || [])%>
+category: <%=JSON.stringify(book.categories || [])%>
+publisher: <%=JSON.stringify(book.publisher || '')%>
 publish: {{publishDate}}
 total: {{totalPage}}
 isbn: {{isbn10}} {{isbn13}}
@@ -248,6 +248,9 @@ updated: {{DATE:YYYY-MM-DD HH:mm:ss}}
 # {{title}}
 
 ```
+
+> [!note] Why some properties use `JSON.stringify`
+> `title: "{{title}}"` breaks all properties of the note when the title contains `"`, and `title: {{title}}` breaks them when it contains `: `. `JSON.stringify` quotes the value correctly in both cases.
 
 > [!note] Why the cover lines use `{{coverUrl}}` instead of `tp.frontmatter`
 > The plugin replaces `{{...}}` variables before Templater runs, so `"{{coverUrl}}"` is already the real URL (or an empty string) when the script executes.
