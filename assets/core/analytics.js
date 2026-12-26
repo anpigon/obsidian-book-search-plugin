@@ -1,6 +1,6 @@
-// Google Analytics 4 for both pages. Put the measurement ID here, and nowhere else.
-// While it is empty, nothing is loaded or sent, and the notice in the footer is not shown.
-const MEASUREMENT_ID = '';
+// Google Analytics 4 for both pages. The measurement ID is set here, and nowhere else.
+// Without it, nothing is loaded or sent, and the notice in the footer is not shown.
+const MEASUREMENT_ID = 'G-H3R06HJGMB';
 const SITE_HOST = 'anpigon.github.io'; // local copies are not counted
 
 const NOTICE = {
