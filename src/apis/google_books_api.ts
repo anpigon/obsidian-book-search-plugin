@@ -2,7 +2,7 @@ import { ApiRequestError, apiGet, BaseBooksApiImpl } from '@apis/base_api';
 import { Book } from '@models/book.model';
 import { upgradeToHttps } from '@utils/cover_image';
 import { requestUrl } from 'obsidian';
-import { GoogleBooksResponse, VolumeInfo } from './models/google_books_response';
+import { GoogleBooksResponse, Type, VolumeInfo } from './models/google_books_response';
 
 const GOOGLE_BOOKS_URL = 'https://www.googleapis.com/books/v1/volumes';
 // Google's search results only carry the zoom=1 thumbnail (~128 px wide). zoom=3 is ~575 px wide.
@@ -119,7 +119,7 @@ export class GoogleBooksApi implements BaseBooksApiImpl {
     return (
       industryIdentifiers?.reduce(
         (result, item) => {
-          const isbnType = item.type === 'ISBN_10' ? 'isbn10' : 'isbn13';
+          const isbnType = item.type === Type.Isbn10 ? 'isbn10' : 'isbn13';
           result[isbnType] = item.identifier.trim();
           return result;
         },

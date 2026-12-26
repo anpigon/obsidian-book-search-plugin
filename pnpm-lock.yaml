@@ -222,9 +222,6 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-      builtin-modules:
-        specifier: ^5.5.0
-        version: 5.5.0
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -863,10 +860,6 @@ packages:
 
   buffer-from@1.1.2:
     resolution: {integrity: sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==}
-
-  builtin-modules@5.5.0:
-    resolution: {integrity: sha512-2uhx+Lkzc2fnAcNEpzbJziSzwdv6cJjxxsi9oByBhSuy2wffAPzmazVDiWJk2xDKULFONl5gNOEOLOupQ8gsPg==}
-    engines: {node: '>=18.20'}
 
   cacheable@2.6.0:
     resolution: {integrity: sha512-VluBvpFvZJHlgdtHed9KbiYojHJowXnGMeA2ynHZ5YtFHNx5upeqnwuw3U0C3IWRbjjolaRxC+l18zr96ei3KA==}
@@ -2610,8 +2603,6 @@ snapshots:
       balanced-match: 4.0.4
 
   buffer-from@1.1.2: {}
-
-  builtin-modules@5.5.0: {}
 
   cacheable@2.6.0:
     dependencies:

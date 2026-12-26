@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 import { Book } from '@models/book.model';
 import { KEEP_LINE } from '@utils/refresh_note';
-import { App, requestUrl } from 'obsidian';
+import { App, TFile, requestUrl } from 'obsidian';
 import BookSearchPlugin from './main';
 
 const mockNotices: string[] = [];
@@ -11,6 +11,7 @@ vi.mock('obsidian', () => ({
   Modal: class {},
   SuggestModal: class {},
   MarkdownView: class {},
+  TFile: class {},
   Notice: class {
     constructor(message: string) {
       mockNotices.push(message);
@@ -47,7 +48,7 @@ const defaultSettings = {
 
 function setup(files: Record<string, string> = {}, settings: object = {}, templater?: Mock) {
   const notes = new Map(Object.entries(files));
-  const file = (path: string) => ({ path });
+  const file = (path: string) => Object.assign(new TFile(), { path });
   const vault = {
     getAbstractFileByPath: (path: string) => (notes.has(path) ? file(path) : null),
     getMarkdownFiles: () => [...notes.keys()].map(file),

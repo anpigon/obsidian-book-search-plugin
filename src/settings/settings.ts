@@ -110,6 +110,10 @@ export class BookSearchSettingTab extends PluginSettingTab {
 
   // Obsidian before 1.13 calls this instead, so it draws the same rows.
   display(): void {
+    this.drawRows();
+  }
+
+  private drawRows(): void {
     const { containerEl } = this;
     containerEl.empty();
     this.legacyRows = [];
@@ -130,7 +134,7 @@ export class BookSearchSettingTab extends PluginSettingTab {
   // Draws the tab again after a setting was changed outside of it.
   refresh(): void {
     if (requireApiVersion('1.13.0')) this.update();
-    else this.display();
+    else this.drawRows();
   }
 
   private refreshVisibility(): void {

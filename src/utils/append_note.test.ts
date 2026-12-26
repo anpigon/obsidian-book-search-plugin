@@ -1,7 +1,7 @@
 import { Book } from '@models/book.model';
 import { appendBlock, appendToNote, getOrCreateNote, DEFAULT_APPEND_TEMPLATE } from './append_note';
 import { makeAppendNotePath, makeNoteName, replaceVariableSyntax } from './utils';
-import type { App, TFile } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 
 vi.mock('@settings/settings', () => ({}));
 
@@ -11,7 +11,7 @@ const book: Book = { title: 'Dune', author: 'Frank Herbert', authors: ['Frank He
 function fakeApp(initial: Record<string, string> = {}) {
   const notes = new Map(Object.entries(initial));
   const folders = new Set<string>();
-  const file = (path: string) => ({ path, extension: 'md' });
+  const file = (path: string) => Object.assign(new TFile(), { path, extension: 'md' });
   const vault = {
     getAbstractFileByPath: (path: string) => {
       if (folders.has(path)) return { path, children: [] };

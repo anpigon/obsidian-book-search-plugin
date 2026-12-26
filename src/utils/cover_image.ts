@@ -1,4 +1,4 @@
-import type { App, TFile } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import { ensureFolderExists } from './folder';
 
 // Google Books returns `http://` cover URLs. iOS/iPadOS blocks cleartext requests (App Transport Security),
@@ -22,8 +22,8 @@ export async function saveBinaryToVault(app: App, directory: string, fileName: s
   const folder = await ensureFolderExists(app, directory);
   const filePath = joinVaultPath(folder, fileName);
   const existing = app.vault.getAbstractFileByPath(filePath);
-  if (existing) {
-    await app.vault.modifyBinary(existing as TFile, data);
+  if (existing instanceof TFile) {
+    await app.vault.modifyBinary(existing, data);
   } else {
     await app.vault.createBinary(filePath, data);
   }

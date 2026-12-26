@@ -26,7 +26,7 @@ export class FileNameFormatSuggest extends TextInputSuggest<string> {
   getSuggestions(inputStr: string): string[] {
     const cursorPosition: number = this.inputEl.selectionStart;
     const lookbehind = 15;
-    const inputBeforeCursor = inputStr.substr(cursorPosition - lookbehind, lookbehind);
+    const inputBeforeCursor = inputStr.slice(Math.max(0, cursorPosition - lookbehind), cursorPosition);
     const suggestions: string[] = [];
 
     this.processToken(inputBeforeCursor, (match: RegExpMatchArray, suggestion: string) => {
@@ -44,14 +44,14 @@ export class FileNameFormatSuggest extends TextInputSuggest<string> {
     let insertedEndPosition = 0;
 
     const insert = (text: string, offset = 0) => {
-      return `${currentInputValue.substr(
+      return `${currentInputValue.slice(
         0,
         cursorPosition - lastInputLength + offset,
-      )}${text}${currentInputValue.substr(cursorPosition)}`;
+      )}${text}${currentInputValue.slice(cursorPosition)}`;
     };
 
     this.processToken(item, (_match, suggestion) => {
-      if (item.contains(suggestion)) {
+      if (item.includes(suggestion)) {
         this.inputEl.value = insert(item);
         insertedEndPosition = cursorPosition - lastInputLength + item.length;
 

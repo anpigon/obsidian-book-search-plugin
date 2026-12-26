@@ -1,4 +1,4 @@
-import { App } from 'obsidian';
+import { TFile, type App } from 'obsidian';
 import { joinVaultPath, saveBinaryToVault, upgradeToHttps } from './cover_image';
 
 function createFakeApp(files: string[] = [], folders: string[] = []) {
@@ -8,7 +8,10 @@ function createFakeApp(files: string[] = [], folders: string[] = []) {
   const createFolder = vi.fn(async (path: string) => void entries.add(path));
   const app = {
     vault: {
-      getAbstractFileByPath: (path: string) => (entries.has(path) ? { path } : null),
+      getAbstractFileByPath: (path: string) => {
+        if (!entries.has(path)) return null;
+        return folders.includes(path) ? { path, children: [] } : Object.assign(new TFile(), { path });
+      },
       createBinary,
       modifyBinary,
       createFolder,
