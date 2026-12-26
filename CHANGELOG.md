@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.19.1](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.19.0...0.19.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* suggest variables for the text before the cursor in the file name ([2242bad](https://github.com/anpigon/obsidian-book-search-plugin/commit/2242bad7d835df2db1554c5ac4e07ad87aff9843))
+
 ## [0.19.0](https://github.com/anpigon/obsidian-book-search-plugin/compare/0.18.1...0.19.0) (2026-12-25)
 
 
