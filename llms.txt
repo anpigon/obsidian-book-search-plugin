@@ -3,7 +3,7 @@
 > Book Search is a free, open source community plugin for Obsidian. It finds a book by title, author, publisher or ISBN and creates a note with the book's details already filled in. It is made by anpigon and is not an official Obsidian product.
 
 - Plugin id: `obsidian-book-search-plugin`
-- Version described here: 0.16.0
+- Version described here: 0.19.1
 - Requires: Obsidian 1.4.0 or later, on desktop or mobile
 - License: MIT
 - Install in the app: `obsidian://show-plugin?id=obsidian-book-search-plugin`
@@ -12,6 +12,8 @@
 
 - Searches Open Library (the default, no API key), Google Books (your own API key) or Kakao (your own free REST API key, for Korean books).
 - Creates a new book note from a template file. Variables such as `{{title}}`, `{{author}}`, `{{isbn13}}` and `{{publishYear}}` work in the template, the folder and the file name.
+- When a note with the same file name exists, asks whether to open it or update it. An update adds missing properties and never changes existing values.
+- Writes authors as links with `{{authorLinks}}`.
 - Appends a book to one note, such as a reading list or a daily note.
 - Inserts a book at the cursor, or adds its properties to the open note.
 - Lets you choose a category from your own list, and can save cover images in the vault.
